@@ -42,7 +42,7 @@ struct CircleView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Label("Bokeh envoie ta demande à ton proche.", systemImage: "1.circle")
                             Label("Ton proche répond OUI, OUI15 (15 min) ou NON.", systemImage: "2.circle")
-                            Label("La pause démarre. Sans réponse en 1 h, la demande expire.", systemImage: "3.circle")
+                            Label("La pause démarre. Sans réponse en 30 min, la demande expire.", systemImage: "3.circle")
                         }
                         .padding(16)
                     }

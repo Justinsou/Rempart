@@ -128,7 +128,7 @@ Le code du mode solo (justification ≥ 50 caractères + attente 60 s + `addUnlo
 2. Onglet **Pauses** : choisir items, durée, proche, message (≥ 15 caractères).
 3. `ApprovalService.sendRequest` envoie un iMessage via AppleScript (repli : ouvre `sms:`).
 4. Le proche répond **`OUI`**, **`OUI15`** (15 min) ou **`NON`**.
-5. Bokeh lit `~/Library/Messages/chat.db` toutes les ~5 s (nécessite **Accès complet au disque**). Les messages de groupe sont ignorés. Une seule demande en attente par proche ; elle expire après 1 h.
+5. Bokeh lit `~/Library/Messages/chat.db` toutes les ~5 s (nécessite **Accès complet au disque**). Les messages de groupe sont ignorés. Une seule demande en attente par proche ; elle expire après 30 min.
 6. Si approuvé → `RulesStore.addUnlock` + entrée journal.
 
 Demandes : annuler (pending → cancelled), supprimer (terminées), « Tout supprimer ».

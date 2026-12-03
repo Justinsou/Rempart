@@ -353,8 +353,11 @@ final class RulesStore: ObservableObject {
         mutate { $0.requests.removeAll { $0.status != .pending } }
     }
 
+    /// Durée de vie d'une demande sans réponse.
+    static let requestLifetime: TimeInterval = 30 * 60
+
     func expireOldRequests() {
-        let limit = Date().addingTimeInterval(-3600)
+        let limit = Date().addingTimeInterval(-Self.requestLifetime)
         for r in state.requests where r.status == .pending && r.created < limit {
             resolveRequest(r.id, status: .expired)
         }

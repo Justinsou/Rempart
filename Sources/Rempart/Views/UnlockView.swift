@@ -228,7 +228,7 @@ struct UnlockView: View {
     private func pendingCard(_ r: ApprovalRequest) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ListRow(title: "En attente de \(r.contactName)",
-                    subtitle: "\(r.items.map(store.name(for:)).joined(separator: ", ")) · envoyé à \(Fmt.time(r.created)), expire à \(Fmt.time(r.created.addingTimeInterval(3600)))") {
+                    subtitle: "\(r.items.map(store.name(for:)).joined(separator: ", ")) · envoyé à \(Fmt.time(r.created)), expire à \(Fmt.time(r.created.addingTimeInterval(RulesStore.requestLifetime)))") {
                 Image(systemName: "clock.fill").frame(width: 22).accessibilityHidden(true)
             } trailing: {
                 EmptyView()

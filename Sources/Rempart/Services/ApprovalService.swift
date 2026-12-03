@@ -86,16 +86,17 @@ final class ApprovalService: ObservableObject {
         let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
         let first = who.split(separator: " ").first.map(String.init) ?? who
         let reply = minutes > 15
-            ? "Réponds OUI pour accepter, OUI15 pour 15 min seulement, ou NON."
-            : "Réponds juste OUI ou NON."
+            ? "👉 Réponds OUI pour accepter, OUI15 pour 15 min seulement, ou NON."
+            : "👉 Réponds OUI pour accepter, ou NON."
+        let why = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        let reason = why.isEmpty ? "" : "\nSa raison : « \(why) »\n"
         return """
-        Salut ! \(first) utilise Bokeh pour limiter son temps d'écran et te demande de l'aide.
-        Il ou elle aimerait débloquer \(names) pendant \(format(minutes)).
-
-        « \(message) »
-
+        Salut ! C'est Bokeh, l'app qui aide \(first) à limiter son temps d'écran.
+        \(first) te demande de débloquer \(names) pendant \(format(minutes)).
+        \(reason)
         \(reply)
-        Dire NON, c'est aider : tu n'as pas à te justifier. La demande expire dans 1 h ; sans réponse, rien n'est débloqué.
+
+        Pas de pression : un NON me rend service. Et sans réponse dans 30 min, rien ne se débloque.
         """
     }
 
