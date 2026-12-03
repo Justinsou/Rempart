@@ -2,13 +2,20 @@ import SwiftUI
 
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    var centered = false
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(proposal.width ?? 600, subviews).size
     }
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let r = arrange(bounds.width, subviews)
+        // Largeur de chaque rangée, pour la centrer au besoin.
+        var rowWidth: [CGFloat: CGFloat] = [:]
         for (i, p) in r.points.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+            rowWidth[p.y] = max(rowWidth[p.y] ?? 0, p.x + subviews[i].sizeThatFits(.unspecified).width)
+        }
+        for (i, p) in r.points.enumerated() {
+            let shift = centered ? max(0, (bounds.width - (rowWidth[p.y] ?? bounds.width)) / 2) : 0
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x + shift, y: bounds.minY + p.y), proposal: .unspecified)
         }
     }
     private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (size: CGSize, points: [CGPoint]) {

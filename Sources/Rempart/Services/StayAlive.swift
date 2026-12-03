@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Empêche le X de quitter : la fenêtre se cache, Rempart reste actif.
+/// Empêche le X de quitter : la fenêtre se cache, Bokeh reste actif.
 @MainActor
 final class WindowKeepAlive: NSObject, NSWindowDelegate {
     static let shared = WindowKeepAlive()
@@ -12,8 +12,10 @@ final class WindowKeepAlive: NSObject, NSWindowDelegate {
         guard !watched.contains(id) else { return }
         watched.insert(id)
         window.delegate = self
+        // Sans barre de titre visible, le fond doit permettre de déplacer la fenêtre.
+        window.isMovableByWindowBackground = true
         // Le bouton rouge cache seulement — pas de Cmd+W destructeur.
-        window.standardWindowButton(.closeButton)?.toolTip = "Masquer Rempart (reste actif)"
+        window.standardWindowButton(.closeButton)?.toolTip = "Masquer Bokeh (reste actif)"
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -36,7 +38,7 @@ struct KeepAliveWindow: NSViewRepresentable {
     }
 }
 
-/// Quitter Rempart demande une confirmation + 30 secondes d'attente.
+/// Quitter Bokeh demande une confirmation + 30 secondes d'attente.
 @MainActor
 final class QuitGuard: ObservableObject {
     static let shared = QuitGuard()
@@ -77,8 +79,19 @@ final class QuitGuard: ObservableObject {
         NSApp.terminate(nil)
     }
 
+    private static var isSystemShutdown: Bool {
+        guard let reason = NSAppleEventManager.shared().currentAppleEvent?
+            .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue else { return false }
+        return [kAELogOut, kAEReallyLogOut, kAERestart, kAEShutDown,
+                kAEShowRestartDialog, kAEShowShutdownDialog]
+            .map { OSType($0) }.contains(reason)
+    }
+
     /// Appelé par AppDelegate : autorise une seule fois après confirmation.
     func shouldAllowTerminate() -> Bool {
+        // Ne jamais retenir une fermeture de session, un redémarrage ou une extinction du Mac.
+        // Le service système continue de bloquer de son côté.
+        if Self.isSystemShutdown { return true }
         if allowOnce {
             allowOnce = false
             return true
@@ -92,30 +105,34 @@ struct QuitConfirmSheet: View {
     @ObservedObject private var quitGuard = QuitGuard.shared
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.shield.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(Theme.accent)
-            Text("Quitter Rempart ?").font(.title2.bold())
-            Text("Sans Rempart, tes apps et sites ne sont plus bloqués. Prends 30 secondes pour confirmer.")
+        VStack(spacing: 14) {
+            Nimbus(mood: .broken, size: 100)
+            Text("Quitter Bokeh ?").font(.title2.bold())
+            Text(HostsHelperInstaller.isInstalled
+                 ? "La protection permanente continuera de bloquer apps et sites, mais tu perdras la redirection dans le navigateur et les demandes de pause."
+                 : "Sans Bokeh, tes apps et sites ne seront plus bloqués.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal)
+                .faded()
+                .fixedSize(horizontal: false, vertical: true)
             ProgressView(value: Double(QuitGuard.waitSeconds - quitGuard.countdown),
                          total: Double(QuitGuard.waitSeconds))
-                .tint(Theme.accent)
-            Text(quitGuard.countdown > 0 ? "\(quitGuard.countdown) s" : "Tu peux confirmer")
-                .font(.headline.monospacedDigit())
-            HStack {
-                Button("Rester protégé") { quitGuard.cancel() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Quitter quand même") { quitGuard.confirm() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
-                    .disabled(quitGuard.countdown > 0)
-            }
+                .tint(.white)
+            Text(quitGuard.countdown > 0 ? "Encore \(quitGuard.countdown) s avant de pouvoir quitter" : "Tu peux confirmer")
+                .font(.callout.monospacedDigit())
+                .faded()
+            Button("Rester protégé") { quitGuard.cancel() }
+                .buttonStyle(PrimaryPill(tint: Ambiance.broken.color, wide: true))
+                .keyboardShortcut(.defaultAction)
+                .padding(.top, 4)
+            Button("Quitter quand même") { quitGuard.confirm() }
+                .buttonStyle(GlassPill())
+                .disabled(quitGuard.countdown > 0)
         }
         .padding(28)
-        .frame(width: 420)
+        .frame(width: 360)
+        .foregroundStyle(.white)
+        .presentationBackground(Ambiance.broken.color)
+        .preferredColorScheme(.dark)
+        .onExitCommand { quitGuard.cancel() }
     }
 }

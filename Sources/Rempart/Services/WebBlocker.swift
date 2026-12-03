@@ -14,7 +14,9 @@ final class WebBlocker {
         Browser(bundleID: "company.thebrowser.Browser", tabKind: "active tab")
     ]
     private var timer: Timer?
-    private var denied = Set<String>()
+    /// Navigateurs qui ont refusé l'automatisation, avec l'heure du dernier essai.
+    private(set) var denied: [String: Date] = [:]
+    private(set) var allowed = Set<String>()
 
     func start() {
         timer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
@@ -26,7 +28,9 @@ final class WebBlocker {
         let store = RulesStore.shared
         guard !store.sites.isEmpty else { return }
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        for b in browsers where running.contains(b.bundleID) && !denied.contains(b.bundleID) {
+        // Après un refus, nouvel essai toutes les 30 s : l'autorisation a pu être accordée.
+        for b in browsers where running.contains(b.bundleID)
+            && denied[b.bundleID].map({ Date().timeIntervalSince($0) > 30 }) ?? true {
             let listScript = """
             tell application id "\(b.bundleID)"
               set out to ""
@@ -51,7 +55,7 @@ final class WebBlocker {
 
     private func redirect(_ b: Browser, window: Int, domain: String) {
         guard let res = Bundle.main.resourcePath else { return }
-        let page = "file://" + res + "/block.html#" + domain
+        let page = "file://" + res + "/block.html#" + domain + "|" + MascotStyle.current.rawValue
         let script = """
         tell application id "\(b.bundleID)"
           set URL of \(b.tabKind) of window \(window) to "\(page)"
@@ -65,7 +69,11 @@ final class WebBlocker {
         var err: NSDictionary?
         let result = NSAppleScript(source: source)?.executeAndReturnError(&err)
         if let err, let code = err[NSAppleScript.errorNumber] as? Int, code == -1743 {
-            denied.insert(bundle)   // automatisation refusée : on arrête d'insister
+            denied[bundle] = Date()
+            allowed.remove(bundle)
+        } else if err == nil {
+            denied[bundle] = nil
+            allowed.insert(bundle)
         }
         return result?.stringValue
     }

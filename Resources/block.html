@@ -1,31 +1,53 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Site bloqué</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
 <style>
-  body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
-       font-family:ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;background:#121214;color:#fff;overflow:hidden}
-  .wrap{text-align:center}
-  svg{width:200px;height:200px;filter:drop-shadow(0 0 40px rgba(230,26,102,.45));animation:f 3s ease-in-out infinite alternate}
-  @keyframes f{from{transform:translateY(-8px)}to{transform:translateY(8px)}}
-  h1{margin:24px 0 8px;font-size:34px}
-  p{color:#8c8c93;line-height:1.5;font-size:17px}
-  b{color:#fff}
+  body{margin:0;overflow:hidden;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;
+       background:#6e1f45;color:#fff;-webkit-font-smoothing:antialiased;text-align:center}
+  main{position:relative;padding:24px;max-width:520px}
+  .halo{position:fixed;width:90vmax;height:90vmax;border-radius:50%;pointer-events:none}
+  .h1{left:-35vmax;top:-40vmax;background:radial-gradient(circle,rgba(255,110,140,.28),transparent 68%);animation:a 22s ease-in-out infinite alternate}
+  .h2{right:-40vmax;bottom:-45vmax;background:radial-gradient(circle,rgba(150,90,230,.3),transparent 68%);animation:b 27s ease-in-out infinite alternate}
+  @keyframes a{to{transform:translate(18vmax,12vmax)}}
+  @keyframes b{to{transform:translate(-16vmax,-14vmax)}}
+  svg{width:190px;height:190px;display:block;margin:0 auto 12px;animation:no 1.6s ease-in-out 3}
+  @keyframes no{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
+  .spin{transform-origin:52px 52px;animation:s 12s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+  .gelee .perle-only,.perle .gelee-only{display:none}
+  h1{margin:0 0 10px;font-size:38px;font-weight:600;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
+  p{margin:0;color:rgba(255,255,255,.84)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
-<body><div class="wrap">
-  <svg viewBox="-100 -100 200 200">
-    <defs><radialGradient id="g"><stop offset="0" stop-color="#e61a66"/><stop offset="1" stop-color="#f77399"/></radialGradient></defs>
-    <path id="b" fill="url(#g)"/>
-    <circle cx="-24" cy="-6" r="6" fill="#4d041f"/><circle cx="24" cy="-6" r="6" fill="#4d041f"/>
-    <path d="M-40-30L-14-18M40-30L14-18" stroke="#4d041f" stroke-width="5" stroke-linecap="round"/>
-    <path d="M-12 30Q0 20 12 30" stroke="#4d041f" stroke-width="5" fill="none" stroke-linecap="round"/>
+<body class="perle">
+<div class="halo h1" aria-hidden="true"></div><div class="halo h2" aria-hidden="true"></div>
+<main>
+  <svg viewBox="0 0 104 104" aria-hidden="true">
+    <defs>
+      <clipPath id="k"><circle cx="52" cy="53" r="22"/><circle cx="27" cy="57" r="15"/><circle cx="37" cy="40" r="16"/><circle cx="56" cy="35" r="19"/><circle cx="73" cy="44" r="15"/><circle cx="78" cy="60" r="14"/><circle cx="66" cy="68" r="14"/><circle cx="47" cy="69" r="15"/><circle cx="31" cy="68" r="13"/></clipPath>
+      <radialGradient id="a"><stop offset="0" stop-color="#ffd6e8"/><stop offset="1" stop-color="#ffd6e8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="b"><stop offset="0" stop-color="#ff5d9e"/><stop offset="1" stop-color="#ff5d9e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="c"><stop offset="0" stop-color="#8e5bff"/><stop offset="1" stop-color="#8e5bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="d2"><stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#e0447f"/></linearGradient>
+    </defs>
+    <g clip-path="url(#k)">
+      <g class="perle-only"><rect x="-30" y="-30" width="164" height="164" fill="#3a2870"/>
+        <g class="spin"><circle cx="30" cy="34" r="40" fill="url(#a)"/><circle cx="76" cy="36" r="40" fill="url(#b)"/><circle cx="70" cy="78" r="40" fill="url(#c)"/><circle cx="26" cy="74" r="40" fill="url(#d2)"/></g>
+        <ellipse cx="42" cy="30" rx="15" ry="8" fill="#fff" opacity=".55"/></g>
+      <g class="gelee-only"><rect width="104" height="104" fill="url(#j)"/>
+        <ellipse cx="43" cy="31" rx="15" ry="5.5" fill="#fff" opacity=".9" transform="rotate(-18 43 31)"/><circle cx="76.5" cy="42.5" r="3.5" fill="#fff" opacity=".85"/></g>
+    </g>
+    <rect x="38" y="49.5" width="8" height="13" rx="4" fill="#14103a" transform="rotate(-62 42 56)"/>
+    <rect x="59" y="49.5" width="8" height="13" rx="4" fill="#14103a" transform="rotate(62 63 56)"/>
   </svg>
-  <h1>Site bloqué</h1>
-  <p><b id="d"></b> est bloqué par Rempart.<br>Ouvre Rempart si tu as une vraie raison de le débloquer.</p>
-</div>
+  <h1><span id="d">Ce site</span> attendra</h1>
+  <p>Tu l'as bloqué à tête reposée.<br>Si c'est vraiment important, ouvre Bokeh et demande une pause.</p>
+</main>
 <script>
-  document.getElementById('d').textContent=decodeURIComponent(location.hash.slice(1))||'Ce site';
-  let d='';for(let i=0;i<=240;i++){const t=i/240*2*Math.PI,r=100*(0.95+0.05*Math.cos(8*t));
-    d+=(i?'L':'M')+(r*Math.cos(t)).toFixed(1)+' '+(r*Math.sin(t)).toFixed(1)}
-  document.getElementById('b').setAttribute('d',d+'Z');
+  var parts = decodeURIComponent(location.hash.slice(1)).split('|');
+  if (parts[0]) { document.getElementById('d').textContent = parts[0]; }
+  if (parts[1] === 'gelee') { document.body.className = 'gelee'; }
 </script>
 </body></html>
