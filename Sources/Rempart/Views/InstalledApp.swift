@@ -9,6 +9,12 @@ struct InstalledApp: Identifiable, Hashable {
     var id: String { bundleID }
     var blocked: BlockedApp { BlockedApp(bundleID: bundleID, name: name, path: path) }
 
+    /// Où trouver l'icône d'une app : le chemin gardé s'il existe encore, sinon l'app retrouvée par son identifiant.
+    static func iconPath(bundleID: String, stored: String?) -> String? {
+        if let stored, FileManager.default.fileExists(atPath: stored) { return stored }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)?.path
+    }
+
     /// Noms plus clairs pour certaines apps système (ex. TV → Apple TV).
     private static let friendlyNames: [String: String] = [
         "com.apple.TV": "Apple TV",
@@ -32,6 +38,16 @@ struct InstalledApp: Identifiable, Hashable {
         "com.apple.dt.", "com.apple.CoreSimulator", "com.apple.Simulator",
         "com.apple.WebKit.", "com.apple.LoginUI", "com.apple.notificationcenterui"
     ]
+
+    private static let visibleRoots = [
+        "/Applications/", "/System/Applications/", NSHomeDirectory() + "/Applications/",
+        "/System/Volumes/Preboot/Cryptexes/App/System/Applications/"
+    ]
+
+    private static func flag(_ bundle: Bundle, _ key: String) -> Bool {
+        let v = bundle.object(forInfoDictionaryKey: key)
+        return (v as? NSNumber)?.boolValue ?? (v as? NSString)?.boolValue ?? false
+    }
 
     static func scan() -> [InstalledApp] {
         var out: [String: InstalledApp] = [:]
@@ -81,8 +97,13 @@ struct InstalledApp: Identifiable, Hashable {
               let b = Bundle(path: path),
               let id = b.bundleIdentifier,
               id != Bundle.main.bundleIdentifier,
-              id != "com.apple.finder",
+              !BlockPolicy.protectedBundleIDs.contains(id),
               !skippedPrefixes.contains(where: { id.hasPrefix($0) }) else { return }
+
+        // Seulement les vraies apps, dans les dossiers que le service système sait fermer.
+        // Sinon Spotlight remonte des dizaines d'utilitaires internes de macOS.
+        guard visibleRoots.contains(where: { path.hasPrefix($0) }),
+              !flag(b, "LSUIElement"), !flag(b, "LSBackgroundOnly") else { return }
 
         // Évite les helpers / extensions / apps internes
         if path.contains(".app/Contents/") { return }

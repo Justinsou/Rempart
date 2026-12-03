@@ -1,339 +1,144 @@
 import SwiftUI
 
-extension View {
-    func screenTitle() -> some View {
-        font(.system(size: 32, weight: .bold, design: .rounded))
-    }
-    func caption2Label() -> some View {
-        font(.system(size: 11, weight: .semibold, design: .rounded)).textCase(.uppercase)
-            .tracking(0.8).foregroundStyle(Theme.muted)
-    }
-}
-
 struct ContentView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
-    @StateObject private var blockConfirm = BlockConfirm.shared
+    @ObservedObject private var health = SystemHealth.shared
+
+    /// La fenêtre et Nimbus lisent la même humeur.
+    private var ambiance: Ambiance { Ambiance(MascotMood.current) }
+
+    /// Part restante de la pause qui finira en dernier : c'est elle qui fait la marée.
+    private var tide: Double? {
+        guard let s = store.activeSessions.last else { return nil }
+        let total = max(1, s.end.timeIntervalSince(s.start))
+        return min(1, max(0, s.end.timeIntervalSince(store.now) / total))
+    }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Sidebar()
+        VStack(spacing: 0) {
+            TopBar()
+                .overlay(alignment: .trailing) { SettingsButton().padding(.trailing, 16).padding(.top, 8) }
             Group {
                 switch router.tab {
                 case .dashboard: DashboardView()
-                case .apps: AppsView()
-                case .sites: SitesView()
+                case .blocks: BlocksView()
                 case .unlock: UnlockView()
                 case .circle: CircleView()
-                case .journal: JournalView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .ignoresSafeArea(edges: .top)
+        .foregroundStyle(.white)
+        .background(AmbientBackground(ambiance: ambiance, tide: tide))
+        .environmentObject(health)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: Binding(get: { !store.onboarded }, set: { _ in })) {
-            OnboardingView().environmentObject(store).interactiveDismissDisabled()
+        .onAppear { health.refresh() }
+        .onChange(of: router.tab) { health.refresh() }
+        .onChange(of: store.contacts) { health.refresh() }
+        .onChange(of: store.ownHandles) { health.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            health.refresh()
         }
-        .sheet(isPresented: $blockConfirm.isPresented) {
-            BlockConfirmSheet()
+        .background {
+            // Feuille d'accueil sur une vue à part : deux feuilles sur la même vue se gênent.
+            Color.clear.sheet(isPresented: Binding(get: { !store.onboarded }, set: { _ in })) {
+                OnboardingView().environmentObject(store).interactiveDismissDisabled()
+            }
         }
+        .sheet(item: $router.sheet) { sheet in
+            Group {
+                switch sheet {
+                case .add: AddSheet()
+                case .health: HealthSheet(health: health)
+                case .history: HistorySheet()
+                case .profile: ProfileSheet()
+                case .contact: ContactSheet()
+                case .settings: SettingsSheet()
+                }
+            }
+            .environmentObject(store)
+            .environmentObject(router)
+            .environment(\.locale, Fmt.locale)
+        }
+        .modifier(BlockConfirmAlert(active: router.sheet != .add))
     }
 }
 
-struct Sidebar: View {
+/// Quatre destinations, en haut. Les boutons système restent à gauche.
+private struct TopBar: View {
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var store: RulesStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                BlobView(mood: .calm, size: 34, glow: false, float: false)
-                Text("Rempart").font(.system(size: 20, weight: .bold, design: .rounded))
-            }
-            .padding(.top, 44).padding(.bottom, 22).padding(.horizontal, 6)
-
+        HStack(spacing: 2) {
             ForEach(Tab.allCases) { tab in
                 let on = router.tab == tab
-                Button { withAnimation(.snappy(duration: 0.2)) { router.tab = tab } } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: tab.icon).frame(width: 20)
-                            .foregroundStyle(on ? Theme.accent : Theme.muted)
-                        Text(tab.title).font(.system(size: 14, weight: on ? .semibold : .medium, design: .rounded))
-                            .foregroundStyle(on ? .white : Theme.muted)
-                        Spacer()
+                Button { router.tab = tab } label: {
+                    HStack(spacing: 5) {
+                        Text(tab.title)
+                        if tab == .unlock && !store.pendingRequests.isEmpty {
+                            Circle().fill(.white).frame(width: 6, height: 6)
+                        }
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .background(on ? Theme.card : .clear, in: RoundedRectangle(cornerRadius: 14))
-                    .contentShape(Rectangle())
+                    .font(.system(size: 13, weight: on ? .semibold : .regular))
+                    .padding(.horizontal, 14).padding(.vertical, 5)
+                    .background(on ? Color.white.opacity(0.22) : .clear, in: Capsule())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityLabel(tab == .unlock && !store.pendingRequests.isEmpty
+                                    ? "\(tab.title), une demande en attente" : tab.title)
             }
-            Spacer()
-            HStack(spacing: 8) {
-                Circle().fill(store.activeSessions.isEmpty ? Theme.accent : Mood.happy.center).frame(width: 8, height: 8)
-                Text(store.activeSessions.isEmpty ? "Protégé" : "Débloqué").font(.caption.weight(.medium))
-                    .foregroundStyle(Theme.muted)
-            }
-            .padding(12)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(store.activeSessions.isEmpty ? "Statut : tout est protégé" : "Statut : un déblocage est en cours")
         }
-        .padding(.horizontal, 14).padding(.bottom, 14)
-        .frame(width: 220)
-        .background(Theme.sidebar)
+        .padding(4)
+        .glass(radius: 20)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12).padding(.bottom, 4)
     }
 }
 
-struct Card<Content: View>: View {
+private struct SettingsButton: View {
+    @EnvironmentObject var router: AppRouter
+
+    var body: some View {
+        Button { router.sheet = .settings } label: {
+            Image(systemName: "gearshape")
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 32, height: 32)
+                .glass(radius: 16)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Réglages (⌘,)")
+        .accessibilityLabel("Réglages")
+    }
+}
+
+/// Cadre commun des feuilles : titre, « Terminé », fond calme.
+struct SheetFrame<Content: View>: View {
+    let title: String
+    var height: CGFloat = 520
     @ViewBuilder var content: Content
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 24))
-    }
-}
-
-struct StatTile: View {
-    let label: String
-    let value: String
-    let mood: Mood
-    var body: some View {
-        Card {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(label).caption2Label()
-                    Text(value).font(.system(size: 40, weight: .bold, design: .rounded))
-                }
-                Spacer()
-                BlobView(mood: mood, size: 46, glow: false, float: false)
-            }
-        }
-    }
-}
-
-struct WeekChart: View {
-    @EnvironmentObject var store: RulesStore
-    var body: some View {
-        let data = store.lastDays(7)
-        let maxV = max(1, data.map(\.count).max() ?? 1)
-        Card {
-            Text("Blocages · 7 jours").caption2Label()
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(Array(data.enumerated()), id: \.offset) { i, d in
-                    VStack(spacing: 8) {
-                        ZStack(alignment: .bottom) {
-                            Capsule().fill(Theme.bg).frame(width: 22, height: 110)
-                            Capsule()
-                                .fill(i == data.count - 1 ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Theme.accent.opacity(0.35)))
-                                .frame(width: 22, height: max(8, 110 * CGFloat(d.count) / CGFloat(maxV)))
-                        }
-                        Text(d.label).font(.system(size: 11, weight: .medium, design: .rounded)).foregroundStyle(Theme.muted)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(d.label) : \(d.count) blocage\(d.count > 1 ? "s" : "")")
-                }
-            }
-            .padding(.top, 6)
-        }
-    }
-}
-
-struct DashboardView: View {
-    @EnvironmentObject var store: RulesStore
-    @State private var needsHelper = HostsHelperInstaller.needsInstallOrUpdate
+    @EnvironmentObject var router: AppRouter
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                if needsHelper {
-                    Card {
-                        HStack(spacing: 14) {
-                            Image(systemName: "exclamationmark.shield.fill").font(.title2).foregroundStyle(.orange)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(HostsHelperInstaller.isInstalled ? "Mettre à jour la protection" : "Active la protection permanente")
-                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                Text("Sans elle, les apps bloquées peuvent s'ouvrir quand Rempart est fermé.")
-                                    .font(.callout).foregroundStyle(Theme.muted)
-                            }
-                            Spacer()
-                            PillButton(title: HostsHelperInstaller.isInstalled ? "Mettre à jour" : "Installer", icon: "lock.shield") {
-                                _ = HostsHelperInstaller.install()
-                                needsHelper = HostsHelperInstaller.needsInstallOrUpdate
-                            }
-                        }
-                    }
-                }
-                if let pause = store.freshPause, store.activeSessions.contains(where: { $0.id == pause.id }) {
-                    PauseBanner(session: pause) { store.freshPause = nil }
-                }
-                if store.activeSessions.isEmpty {
-                    IdleHero()
-                } else {
-                    ForEach(store.activeSessions) { s in
-                        PauseClock(session: s)
-                    }
-                }
-
-                HStack(spacing: 14) {
-                    StatTile(label: "Blocages aujourd'hui", value: "\(store.blocksToday)", mood: .angry)
-                    StatTile(label: "Déblocages actifs", value: "\(store.activeSessions.count)", mood: .happy)
-                }
-                HStack(spacing: 14) {
-                    StatTile(label: "Apps bloquées", value: "\(store.apps.count)", mood: .sad)
-                    StatTile(label: "Sites bloqués", value: "\(store.sites.count)", mood: .sleepy)
-                }
-                WeekChart()
-
-            }
-            .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 28)
-        }
-    }
-}
-
-/// État calme : rien n'est débloqué.
-private struct IdleHero: View {
-    @EnvironmentObject var store: RulesStore
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32).fill(Theme.card)
-            RadialGradient(colors: [Mood.calm.center.opacity(0.28), .clear],
-                           center: .center, startRadius: 10, endRadius: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 32))
-            VStack(spacing: 16) {
-                BlobView(mood: .calm, size: 150).padding(.top, 22)
-                Text("Rempart veille sur toi")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                Text("\(store.apps.count) app\(store.apps.count > 1 ? "s" : "") · \(store.sites.count) site\(store.sites.count > 1 ? "s" : "") sous surveillance")
-                    .foregroundStyle(Theme.muted)
-                    .padding(.bottom, 24)
-            }
-        }
-    }
-}
-
-/// Annonce courte au moment où la pause commence. Elle se ferme ; le compte à rebours reste.
-private struct PauseBanner: View {
-    let session: UnlockSession
-    let dismiss: () -> Void
-    @EnvironmentObject var store: RulesStore
-    var body: some View {
-        Card {
-            HStack(spacing: 14) {
-                BlobView(mood: .happy, size: 54, glow: false, float: false)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("C'est parti").font(.system(size: 16, weight: .bold, design: .rounded))
-                    Text("\(session.items.map(store.name(for:)).joined(separator: ", ")) · \(Int(session.end.timeIntervalSince(session.start) / 60)) min accordées")
-                        .font(.callout).foregroundStyle(Theme.muted)
-                }
-                Spacer()
-                PillButton(title: "OK", icon: "checkmark", action: dismiss)
-            }
-        }
-    }
-}
-
-/// Compte à rebours d'une pause : temps restant, durée accordée, heure de fin. Ne bloque pas l'écran.
-private struct PauseClock: View {
-    let session: UnlockSession
-    @EnvironmentObject var store: RulesStore
-
-    var body: some View {
-        let total = max(1, session.end.timeIntervalSince(session.start))
-        let left = max(0, session.end.timeIntervalSince(store.now))
-        let fraction = left / total
-        ZStack {
-            RoundedRectangle(cornerRadius: 32).fill(Theme.card)
-            RadialGradient(colors: [Mood.happy.center.opacity(0.22), .clear],
-                           center: .center, startRadius: 10, endRadius: 280)
-                .clipShape(RoundedRectangle(cornerRadius: 32))
-            HStack(spacing: 28) {
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 12)
-                    Circle()
-                        .trim(from: 0, to: fraction)
-                        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: 1), value: fraction)
-                    VStack(spacing: 2) {
-                        Text(clock(left))
-                            .font(.system(size: 28, weight: .bold, design: .rounded).monospacedDigit())
-                        Text("restant").font(.caption).foregroundStyle(Theme.muted)
-                    }
-                }
-                .frame(width: 150, height: 150)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(session.items.map(store.name(for:)).joined(separator: ", "))
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                    Text("\(Int(total / 60)) min accordées · jusqu'à \(session.end.formatted(date: .omitted, time: .shortened))")
-                        .foregroundStyle(Theme.muted)
-                    Text(session.reason).font(.callout).foregroundStyle(.white.opacity(0.8)).lineLimit(2)
-                    PillButton(title: "Re-bloquer maintenant", icon: "lock.fill", style: .danger) {
-                        store.endSession(session)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(24)
-        }
-    }
-
-    private func clock(_ seconds: TimeInterval) -> String {
-        let t = Int(seconds)
-        if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
-        return String(format: "%d:%02d", t / 60, t % 60)
-    }
-}
-
-struct JournalView: View {
-    @EnvironmentObject var store: RulesStore
-    @State private var day: Date?
-    @State private var filter = false
-
-    var entries: [JournalEntry] {
-        store.journal.filter { !filter || Calendar.current.isDate($0.date, inSameDayAs: day ?? Date()) }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 0) {
             HStack {
-                Text("Journal").screenTitle()
+                Text(title).font(.title2.bold())
                 Spacer()
-                Toggle("Filtrer par date", isOn: $filter).toggleStyle(.switch).tint(Theme.accent)
-                if filter {
-                    DatePicker("", selection: Binding(get: { day ?? Date() }, set: { day = $0 }), displayedComponents: .date)
-                        .labelsHidden()
-                }
+                Button("Terminé") { router.sheet = nil }
+                    .buttonStyle(GlassPill())
+                    .keyboardShortcut(.cancelAction)
             }
-            if entries.isEmpty {
-                VStack(spacing: 14) {
-                    BlobView(mood: .sleepy, size: 110)
-                    Text("Aucun déblocage pour l'instant").font(.system(size: 20, weight: .semibold, design: .rounded))
-                    Text("Chaque déblocage accordé par un proche apparaîtra ici. Moins il y en a, mieux tu tiens.").foregroundStyle(Theme.muted)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        ForEach(entries) { e in
-                            Card {
-                                HStack {
-                                    Text(e.itemNames.joined(separator: ", "))
-                                        .font(.system(size: 16, weight: .semibold, design: .rounded))
-                                    Spacer()
-                                    Text("\(e.minutes) min").foregroundStyle(Theme.accent).font(.callout.weight(.semibold))
-                                }
-                                Text(e.reason)
-                                Text(e.date.formatted(date: .complete, time: .shortened))
-                                    .font(.caption).foregroundStyle(Theme.muted)
-                            }
-                        }
-                    }
-                }
-            }
+            .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 8)
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 28)
+        .frame(width: 520, height: height)
+        .foregroundStyle(.white)
+        .presentationBackground(Ambiance.calm.color)
+        .preferredColorScheme(.dark)
     }
 }

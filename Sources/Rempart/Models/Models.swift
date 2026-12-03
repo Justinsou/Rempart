@@ -83,6 +83,8 @@ struct AppState: Codable {
     var onboarded = false
     var contacts: [TrustedContact] = []
     var requests: [ApprovalRequest] = []
+    /// Courriels et numéros de l'utilisateur : ils ne peuvent pas servir de proche.
+    var ownHandles: [String] = []
 
     init() {}
 
@@ -97,7 +99,55 @@ struct AppState: Codable {
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
         contacts = try c.decodeIfPresent([TrustedContact].self, forKey: .contacts) ?? []
         requests = try c.decodeIfPresent([ApprovalRequest].self, forKey: .requests) ?? []
+        ownHandles = try c.decodeIfPresent([String].self, forKey: .ownHandles) ?? []
     }
+}
+
+/// Compare des coordonnées Messages malgré les variantes d'écriture.
+enum Handle {
+    static func isEmail(_ raw: String) -> Bool {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"#, options: .regularExpression) != nil
+    }
+
+    static func isPhone(_ raw: String) -> Bool {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.filter(\.isNumber).count >= 7
+            && s.allSatisfy { $0.isNumber || $0.isWhitespace || "+-().".contains($0) }
+    }
+
+    static func normalized(_ raw: String) -> String {
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard s.contains("@") else { return String(s.filter(\.isNumber)) }
+        let parts = s.split(separator: "@", maxSplits: 1).map(String.init)
+        guard parts.count == 2, ["gmail.com", "googlemail.com"].contains(parts[1]) else { return s }
+        // Gmail ignore les points et tout ce qui suit un « + ».
+        let local = parts[0].prefix { $0 != "+" }.filter { $0 != "." }
+        return local + "@gmail.com"
+    }
+
+    static func same(_ a: String, _ b: String) -> Bool {
+        let x = normalized(a), y = normalized(b)
+        guard a.contains("@") == b.contains("@"), !x.isEmpty, !y.isEmpty else { return false }
+        if a.contains("@") { return x == y }
+        // Numéros : l'indicatif du pays (ou le 0 initial) peut manquer d'un côté.
+        return x.count >= 9 && y.count >= 9 ? x.suffix(9) == y.suffix(9) : x == y
+    }
+}
+
+/// Apps que Bokeh refuse de bloquer : les fermer enfermerait l'utilisateur.
+/// Messages sert à demander une pause, Réglages Système à accorder les autorisations.
+enum BlockPolicy {
+    static let protectedBundleIDs: Set<String> = [
+        "com.apple.finder", "com.apple.MobileSMS",
+        "com.apple.systempreferences", "com.apple.SystemPreferences"
+    ]
+}
+
+struct DayCount: Identifiable, Hashable {
+    let date: Date
+    let count: Int
+    var id: Date { date }
 }
 
 enum Suggestions {

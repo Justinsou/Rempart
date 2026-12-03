@@ -2,68 +2,237 @@ import SwiftUI
 
 struct OnboardingView: View {
     @EnvironmentObject var store: RulesStore
-    @State private var step = 0
+    @State private var step = Step.welcome
     @State private var apps: [InstalledApp] = []
     @State private var daemon = HostsHelperInstaller.isInstalled
     @State private var login = LoginItem.isEnabled
+    @State private var testNote: String?
+    @State private var myEmail = ""
+    @State private var myPhone = ""
 
-    var body: some View {
-        VStack(spacing: 18) {
-            BlobView(mood: [Mood.calm, .happy, .sleepy, .sad][step], size: 90)
-            Text(["Bienvenue dans Rempart", "Choisis les apps à bloquer", "Choisis les sites à bloquer", "Dernières autorisations"][step])
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+    enum Step: Int, CaseIterable {
+        case welcome, apps, sites, profile, contact, permissions
 
-            Group {
-                switch step {
-                case 0:
-                    Text("Rempart bloque tes apps et sites distrayants. Pour en débloquer un temporairement, tu demandes à un proche : il reçoit un message et répond OUI ou NON.")
-                        .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                case 1:
-                    ScrollView {
-                        LazyVStack(spacing: 8) { ForEach(apps) { AppRow(app: $0) } }
-                    }
-                    .frame(height: 300).scrollIndicators(.hidden)
-                case 2:
-                    SuggestionChips().frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Tu pourras en ajouter d'autres ensuite.").font(.caption).foregroundStyle(.secondary)
-                default:
-                    VStack(alignment: .leading, spacing: 12) {
-                        Toggle("Lancer Rempart au démarrage du Mac", isOn: $login)
-                            .onChange(of: login) { _, v in LoginItem.set(v) }
-                        HStack {
-                            Image(systemName: daemon ? "checkmark.circle.fill" : "exclamationmark.circle")
-                                .foregroundStyle(daemon ? Theme.accent : .orange)
-                            Text("Blocage de sites dans tous les navigateurs (mot de passe admin)")
-                            Spacer()
-                            if !daemon {
-                                Button("Installer") { daemon = HostsHelperInstaller.install() }
-                            }
-                        }
-                        Text("Au premier site bloqué, macOS te demandera d'autoriser Rempart à contrôler ton navigateur : accepte.")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Text("Ensuite, ajoute un proche dans l'onglet Proches : sans lui, tu ne pourras rien débloquer.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity)
-
-            Spacer(minLength: 0)
-            HStack {
-                if step > 0 { Button("Retour") { step -= 1 } }
-                Spacer()
-                Button(step == 3 ? "Terminer" : "Continuer") {
-                    if step == 3 { store.setOnboarded() } else { step += 1 }
-                }
-                .buttonStyle(.borderedProminent).tint(Theme.accent).keyboardShortcut(.defaultAction)
+        var title: String {
+            switch self {
+            case .welcome: "Bienvenue dans Bokeh"
+            case .apps: "Quelles apps bloquer ?"
+            case .sites: "Quels sites bloquer ?"
+            case .profile: "Tes coordonnées"
+            case .contact: "Qui peut t'aider à tenir ?"
+            case .permissions: "Dernières autorisations"
             }
         }
-        .padding(32)
-        .frame(width: 560, height: 560)
-        .background(Theme.bg)
+        var subtitle: String {
+            switch self {
+            case .welcome: "Un engagement pris à tête reposée, qui tient quand l'envie arrive."
+            case .apps: "Tu pourras en ajouter d'autres à tout moment."
+            case .sites: "Choisis dans les suggestions ou entre une adresse."
+            case .profile: "Pour que personne ne puisse approuver à ta place avec ton propre compte."
+            case .contact: "Cette personne reçoit tes demandes de pause et répond OUI ou NON."
+            case .permissions: "Elles permettent au blocage de tenir."
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                if step == .welcome {
+                    Nimbus(mood: .calm, size: 120)
+                }
+                Text(step.title).font(.system(size: 28, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                Text(step.subtitle)
+                    .faded()
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 32).padding(.horizontal, 32).padding(.bottom, 12)
+
+            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            HStack {
+                Button("Retour") { move(-1) }
+                    .buttonStyle(GlassPill())
+                    .opacity(step == .welcome ? 0 : 1)
+                    .disabled(step == .welcome)
+                Spacer()
+                HStack(spacing: 6) {
+                    ForEach(Step.allCases, id: \.self) {
+                        Circle().fill(.white.opacity($0 == step ? 1 : 0.3))
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel("Étape \(step.rawValue + 1) sur \(Step.allCases.count)")
+                Spacer()
+                Button(nextTitle) {
+                    if step == .permissions { store.setOnboarded() } else {
+                        if step == .profile { saveProfile() }
+                        move(1)
+                    }
+                }
+                .buttonStyle(PrimaryPill())
+                .keyboardShortcut(.defaultAction)
+                .disabled(step == .profile && !profileReady)
+            }
+            .padding(18)
+        }
+        .frame(width: 560, height: 580)
+        .foregroundStyle(.white)
+        .background(LivingGlow(ambiance: .calm))
+        .presentationBackground(Ambiance.calm.color)
         .preferredColorScheme(.dark)
         .task {
             apps = await Task.detached(priority: .userInitiated) { InstalledApp.scan() }.value
         }
+    }
+
+    private var nextTitle: String {
+        if step == .permissions { return "Terminer" }
+        if step == .contact && store.eligibleContacts.isEmpty { return "Plus tard" }
+        return "Continuer"
+    }
+
+    private var profileReady: Bool {
+        (store.hasOwnEmail || Handle.isEmail(myEmail)) && (store.hasOwnPhone || Handle.isPhone(myPhone))
+    }
+
+    private func saveProfile() {
+        // Pas encore engagé : on remplace, pour qu'une faute de frappe ne reste pas verrouillée.
+        store.ownHandles.forEach(store.removeOwnHandle)
+        store.addOwnHandle(myEmail)
+        store.addOwnHandle(myPhone)
+    }
+
+    private func move(_ delta: Int) {
+        step = Step(rawValue: step.rawValue + delta) ?? step
+    }
+
+    @ViewBuilder private var content: some View {
+        switch step {
+        case .welcome:
+            VStack(alignment: .leading, spacing: 18) {
+                feature("hand.raised.fill", "Bloque ce qui te distrait", "Les apps se ferment et les sites sont redirigés.")
+                feature("person.2.fill", "Un proche accorde les pauses", "Par Messages, sans rien installer de son côté.")
+                feature("lock.fill", "Difficile à défaire sur un coup de tête", "Ajouter est libre, retirer demande une pause.")
+            }
+            .padding(.horizontal, 56)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, 20)
+        case .apps:
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    ForEach(apps) { AppRow(app: $0) }
+                }
+                .padding(.horizontal, 28)
+            }
+            .overlay { if apps.isEmpty { ProgressView() } }
+        case .sites:
+            Form {
+                Section { AddSiteField() }
+                Section("Suggestions") { SuggestionChips(showListed: true) }
+                if !store.sites.isEmpty {
+                    Section("Choisis") { ForEach(store.sites) { SiteRow(site: $0) } }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+        case .profile:
+            Form {
+                Section {
+                    TextField("Mon courriel", text: $myEmail, prompt: Text("toi@gmail.com"))
+                        .textContentType(.emailAddress)
+                    TextField("Mon numéro", text: $myPhone, prompt: Text("+1 514 000 0000"))
+                } footer: {
+                    Text("Ils restent sur ce Mac. Indique ceux que tu utilises dans Messages.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .onAppear {
+                if myEmail.isEmpty { myEmail = store.ownHandles.first(where: Handle.isEmail) ?? "" }
+                if myPhone.isEmpty { myPhone = store.ownHandles.first(where: Handle.isPhone) ?? "" }
+            }
+        case .contact:
+            Form {
+                if !store.contacts.isEmpty {
+                    Section {
+                        ForEach(store.contacts) { c in
+                            ListRow(title: c.name, subtitle: c.handle) {
+                                Monogram(text: c.name, circle: true)
+                            } trailing: {
+                                Button("Envoyer un test") {
+                                    testNote = switch ApprovalService.shared.sendTest(to: c) {
+                                    case .sent: "Message test envoyé à \(c.name)."
+                                    case .draft: "Brouillon ouvert dans Messages : envoie-le."
+                                    default: "Pas parti : autorise Bokeh à contrôler Messages."
+                                    }
+                                }
+                            }
+                        }
+                        if let testNote { Text(testNote).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                Section {
+                    AddContactFields()
+                } footer: {
+                    if store.contacts.isEmpty {
+                        Text("Tu peux le faire plus tard, mais sans proche tu ne pourras rien débloquer.")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+        case .permissions:
+            Form {
+                Section {
+                    Toggle("Lancer Bokeh au démarrage du Mac", isOn: $login)
+                        .onChange(of: login) { LoginItem.set(login) }
+                    ListRow(title: "Protection permanente",
+                            subtitle: "Bloque même si Bokeh est quitté. Mot de passe administrateur requis.") {
+                        SymbolTile(symbol: "lock.shield.fill", color: .indigo)
+                    } trailing: {
+                        if daemon {
+                            Label("Installée", systemImage: "checkmark.circle.fill")
+                        } else {
+                            Button("Installer…") { daemon = HostsHelperInstaller.install() }
+                                .buttonStyle(GlassPill(small: true))
+                        }
+                    }
+                    ListRow(title: "Lire les réponses", subtitle: "Accès complet au disque, puis relance Bokeh.") {
+                        SymbolTile(symbol: "internaldrive.fill", color: .gray)
+                    } trailing: {
+                        Button("Ouvrir Réglages…") { SystemHealth.openPrivacy("Privacy_AllFiles") }
+                    }
+                } footer: {
+                    Text("macOS demandera aussi à contrôler ton navigateur et Messages la première fois : accepte.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+        }
+    }
+
+    private func feature(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .frame(width: 44, height: 44)
+                .glass(radius: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).faded()
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

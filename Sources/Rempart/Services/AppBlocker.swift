@@ -26,7 +26,7 @@ final class AppBlocker {
 
     private func check(_ app: NSRunningApplication) {
         guard let id = app.bundleIdentifier,
-              id != Bundle.main.bundleIdentifier, id != "com.apple.finder",
+              id != Bundle.main.bundleIdentifier, !BlockPolicy.protectedBundleIDs.contains(id),
               !app.isTerminated,
               RulesStore.shared.isAppBlocked(id) else { return }
         let name = app.localizedName ?? id
@@ -39,13 +39,15 @@ final class AppBlocker {
         if let last = lastShown[id], Date().timeIntervalSince(last) < 4 { return }
         lastShown[id] = Date()
         RulesStore.shared.recordBlock()
-        showOverlay(title: name, icon: icon)
+        showOverlay(title: name, icon: icon, key: "app:" + id)
     }
 
-    func showOverlay(title: String, icon: NSImage?) {
+    func showOverlay(title: String, icon: NSImage?, key: String) {
         overlay?.close()
         let view = BlockOverlayView(title: title, icon: icon) { [weak self] in
             self?.overlay?.close()
+            // L'app bloquée est déjà cochée sur la page Débloquer.
+            AppRouter.shared.preselect = [key]
             AppRouter.shared.showMain(tab: .unlock)
         } dismiss: { [weak self] in
             self?.overlay?.close()
@@ -54,10 +56,11 @@ final class AppBlocker {
         w.styleMask = [.titled, .fullSizeContentView, .closable]
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
+        w.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        w.standardWindowButton(.zoomButton)?.isHidden = true
         w.isMovableByWindowBackground = true
         w.level = .floating
         w.isReleasedWhenClosed = false
-        w.setContentSize(NSSize(width: 420, height: 340))
         w.center()
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -72,31 +75,44 @@ struct BlockOverlayView: View {
     let dismiss: () -> Void
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             ZStack(alignment: .bottomTrailing) {
-                BlobView(mood: .angry, size: 110)
+                Nimbus(mood: .blocked, size: 140)
                 if let icon {
-                    Image(nsImage: icon).resizable().frame(width: 40, height: 40)
-                        .shadow(radius: 6).offset(x: 14, y: 10)
+                    Image(nsImage: icon).resizable()
+                        .frame(width: 44, height: 44)
+                        .accessibilityHidden(true)
                 }
             }
-            .padding(.top, 26)
-            Text("\(title) est bloqué")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-            Text("Tu as choisi de le bloquer pour protéger ton temps. Si c'est vraiment important, demande à un proche.")
-                .multilineTextAlignment(.center).foregroundStyle(Theme.muted)
-                .padding(.horizontal, 28)
-            Spacer(minLength: 0)
-            HStack {
-                Button("Compris", action: dismiss).keyboardShortcut(.cancelAction).buttonStyle(.bordered)
-                Button("Demander à un proche", action: unlock)
-                    .buttonStyle(.borderedProminent).tint(Theme.accent)
+            Text("\(title) attendra")
+                .font(.system(size: 24, weight: .semibold))
+                .multilineTextAlignment(.center)
+            Text("Tu l'as bloqué à tête reposée.")
+                .faded()
+            VStack(spacing: 10) {
+                // Le choix par défaut (Retour) est celui qui tient l'engagement.
+                Button("Compris", action: dismiss)
+                    .buttonStyle(PrimaryPill(tint: Ambiance.blocked.color, wide: true))
+                    .keyboardShortcut(.defaultAction)
+                Button("Demander une pause", action: unlock)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13))
+                    .faded()
             }
-            .controlSize(.large)
-            .padding(.bottom, 26)
+            .padding(.top, 14)
         }
-        .frame(width: 420, height: 360)
-        .background(Theme.bg)
+        .padding(.horizontal, 30)
+        .padding(.top, 14).padding(.bottom, 22)
+        .frame(width: 320)
+        .foregroundStyle(.white)
+        .background {
+            ZStack {
+                Ambiance.blocked.color
+                LivingGlow(ambiance: .blocked)
+            }
+            .ignoresSafeArea()
+        }
         .preferredColorScheme(.dark)
+        .onExitCommand(perform: dismiss)
     }
 }

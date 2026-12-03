@@ -1,28 +1,10 @@
 import SwiftUI
 
-struct StepCard<Content: View>: View {
-    let number: Int
-    let title: String
-    @ViewBuilder var content: Content
-    var body: some View {
-        Card {
-            HStack(spacing: 10) {
-                    Text("\(number)").font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(width: 22, height: 22).background(Theme.accent2, in: Circle())
-                Text(title).font(.system(size: 16, weight: .semibold, design: .rounded))
-            }
-            .padding(.bottom, 4)
-            content
-        }
-    }
-}
-
 struct UnlockView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
     @State private var selected = Set<String>()
-    @State private var minutes = 60
+    @State private var duration = PauseDuration.hour
     @State private var reason = ""
     @State private var countdown: Int?
     @State private var timer: Timer?
@@ -39,271 +21,264 @@ struct UnlockView: View {
     @State private var friendMessage = ""
     @State private var sending = false
     @State private var sendError: String?
-    @State private var sentTo: String?
+    @State private var sentNote: String?
+    @State private var showPreview = false
     enum Mode: Hashable { case me, friend }
 
     static let minChars = 50
     static let wait = 60
     static let friendMinChars = 15
 
-    private var selectedContact: TrustedContact? {
-        store.contacts.first { $0.id == contactID } ?? (store.contacts.count == 1 ? store.contacts.first : nil)
-    }
-    private var friendChars: Int { friendMessage.trimmingCharacters(in: .whitespacesAndNewlines).count }
-    private var canSendFriend: Bool {
-        !selected.isEmpty && selectedContact != nil && friendChars >= Self.friendMinChars && !sending
-    }
-
-    @ViewBuilder private var friendSection: some View {
-        StepCard(number: 3, title: "À qui demander ?") {
-            if store.contacts.isEmpty {
-                Text("Tu n'as pas encore ajouté de proche.").foregroundStyle(Theme.muted)
-                PillButton(title: "Ajouter un proche", icon: "person.badge.plus") { router.tab = .circle }
-            } else {
-                FlowLayout(spacing: 8) {
-                    ForEach(store.contacts) { c in
-                        let on = selectedContact?.id == c.id
-                        Button { contactID = c.id } label: {
-                            Label(c.name, systemImage: on ? "checkmark.circle.fill" : "person.circle")
-                                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .foregroundStyle(on ? Theme.accent : .white)
-                                .background(on ? Theme.accent.opacity(0.18) : Theme.bg, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-            }
-        }
-        StepCard(number: 4, title: "Ton message") {
-            ZStack(alignment: .topLeading) {
-                TextEditor(text: $friendMessage)
-                    .font(.system(size: 14, design: .rounded))
-                    .scrollContentBackground(.hidden)
-                    .padding(10).frame(minHeight: 90)
-                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 16))
-                if friendMessage.isEmpty {
-                    Text("Ex. : je regarde un film ce soir, je peux avoir Apple TV 2 h ?")
-                        .foregroundStyle(Theme.muted).padding(.horizontal, 16).padding(.vertical, 18)
-                        .allowsHitTesting(false)
-                }
-            }
-            Text(friendChars >= Self.friendMinChars ? "Prêt à envoyer" : "Encore \(Self.friendMinChars - friendChars) caractères minimum")
-                .font(.caption).foregroundStyle(friendChars >= Self.friendMinChars ? Theme.accent : .orange)
-        }
-        PrimaryCTA(title: sending ? "Envoi…" : "Envoyer par Messages", enabled: canSendFriend) {
-            guard let c = selectedContact else { return }
-            sending = true; sendError = nil
-            Task {
-                let ok = await ApprovalService.shared.sendRequest(
-                    to: c, items: Array(selected), minutes: minutes,
-                    message: friendMessage.trimmingCharacters(in: .whitespacesAndNewlines))
-                sending = false
-                if ok { sentTo = c.name; selected = []; friendMessage = "" }
-                else { sendError = "Le message n'est pas parti. Vérifie le numéro ou le courriel de \(c.name), puis autorise Rempart à contrôler Messages (Réglages > Confidentialité > Automatisation)." }
-            }
-        }
-        if let sendError { Banner(icon: "exclamationmark.triangle.fill", text: sendError, tint: .orange) }
-        if let sentTo {
-            Banner(icon: "bubble.left.and.bubble.right.fill",
-                   text: "Message envoyé à \(sentTo). Dès que la réponse (OUI, OUI15 ou NON) arrive, Rempart l'applique. Sans réponse, rien n'est débloqué.")
-        }
-    }
-
-    @ViewBuilder private var requestsSection: some View {
-        let recent = Array(store.requests.prefix(10))
-        if !recent.isEmpty {
-            HStack {
-                Text("Demandes à tes proches").caption2Label()
-                Spacer()
-                if recent.contains(where: { $0.status != .pending }) {
-                    PillButton(title: "Tout supprimer", icon: "trash", style: .danger) { store.deleteFinishedRequests() }
-                }
-            }.padding(.top, 6)
-            ForEach(recent) { r in
-                Card {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(r.contactName) · " + r.items.map(store.name(for:)).joined(separator: ", "))
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                            Text(r.message).font(.callout).foregroundStyle(Theme.muted).lineLimit(2)
-                        }
-                        Spacer(minLength: 8)
-                        statusPill(r)
-                    }
-                    HStack(spacing: 10) {
-                        if r.status == .pending {
-                            PillButton(title: "Vérifier", icon: "arrow.clockwise", style: .subtle) {
-                                requestFeedback[r.id] = ApprovalService.shared.checkNow(r)
-                            }
-                            PillButton(title: "Annuler la demande", icon: "xmark.circle.fill", style: .danger) {
-                                store.cancelRequest(r.id)
-                            }
-                        } else {
-                            PillButton(title: "Supprimer", icon: "trash.fill", style: .danger) {
-                                store.deleteRequest(r.id)
-                            }
-                        }
-                        Spacer()
-                    }
-                    .padding(.top, 4)
-                    if let f = requestFeedback[r.id], r.status == .pending {
-                        Text(f).font(.caption).foregroundStyle(Theme.accent)
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func statusPill(_ r: ApprovalRequest) -> some View {
-        let (text, color): (String, Color) = switch r.status {
-        case .pending: ("En attente…", .orange)
-        case .approved: ("Approuvé · \(r.grantedMinutes ?? r.minutes) min", Theme.accent)
-        case .denied: ("Refusé", Color(red: 1, green: 0.45, blue: 0.5))
-        case .expired: ("Expirée", Theme.muted)
-        case .cancelled: ("Annulée", Theme.muted)
-        }
-        Text(text).font(.system(size: 12, weight: .bold, design: .rounded))
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(color.opacity(0.18), in: Capsule()).foregroundStyle(color)
-    }
-
-    private var durations: [(String, Int)] {
-        let midnight = Calendar.current.startOfDay(for: Date()).addingTimeInterval(86400)
-        let untilMidnight = max(1, Int(midnight.timeIntervalSinceNow / 60))
-        return [("15 min", 15), ("30 min", 30), ("1 h", 60), ("2 h", 120), ("Jusqu'à minuit", untilMidnight)]
-    }
-
     private var items: [(key: String, name: String)] {
         store.apps.map { ($0.key, $0.name) } + store.sites.map { ($0.key, $0.domain) }
     }
+    /// Sélection limitée aux éléments encore dans les listes.
+    private var chosen: [String] { items.map(\.key).filter(selected.contains) }
+    private var selectedContact: TrustedContact? {
+        store.eligibleContacts.first { $0.id == contactID } ?? store.eligibleContacts.first
+    }
+    private var message: String { friendMessage.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var usingFriend: Bool { !SelfUnlock.enabled || mode == .friend }
 
-    private var chars: Int { reason.trimmingCharacters(in: .whitespacesAndNewlines).count }
-    private var remainingChars: Int { max(0, Self.minChars - chars) }
-    private var canRequest: Bool { !selected.isEmpty && remainingChars == 0 && countdown == nil }
+    /// Ce qui manque avant de pouvoir envoyer (nil = prêt).
+    private var missing: String? {
+        if chosen.isEmpty { return "Choisis au moins un élément." }
+        guard let c = selectedContact else { return "Choisis un proche." }
+        if ApprovalService.shared.hasPendingRequest(for: c) {
+            return "Une demande attend déjà la réponse de \(c.name)."
+        }
+        let left = Self.friendMinChars - message.count
+        if left > 0 { return "Encore \(left) caractère\(left > 1 ? "s" : "") dans ton message." }
+        return nil
+    }
 
     var body: some View {
+        Group {
+            if items.isEmpty {
+                empty("Rien à débloquer", "Tu n'as encore rien bloqué.", "Choisir quoi bloquer") {
+                    router.tab = .blocks
+                }
+            } else if !SelfUnlock.enabled && store.eligibleContacts.isEmpty {
+                empty("Ajoute d'abord un proche",
+                      "Seul un proche peut t'accorder une pause.", "Ajouter un proche") {
+                    router.tab = .circle
+                }
+            } else {
+                form
+            }
+        }
+        .onAppear { applyPreselect() }
+        .onChange(of: router.preselect) { applyPreselect() }
+    }
+
+    private func empty(_ title: String, _ detail: String,
+                       _ action: String, perform: @escaping () -> Void) -> some View {
+        VStack(spacing: 10) {
+            Nimbus(mood: .calm, size: 130)
+            Text(title).font(.system(size: 28, weight: .semibold)).padding(.top, 6)
+            Text(detail).faded()
+            Button(action, action: perform).buttonStyle(PrimaryPill()).padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var form: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                PageHeader(title: "Débloquer",
-                           subtitle: SelfUnlock.enabled
-                               ? "Explique pourquoi. Ton texte est gardé dans le journal."
-                               : "Demande à un proche : il reçoit un message et répond OUI ou NON.",
-                           mood: countdown == nil ? .happy : .sleepy)
+            VStack(spacing: 18) {
+                ForEach(store.pendingRequests) { pendingCard($0) }
+
+                Text("De quoi as-tu besoin ?")
+                    .font(.system(size: 28, weight: .semibold))
+                    .padding(.top, 8)
 
                 if SelfUnlock.enabled {
-                    SegmentedTabs(options: [(Mode.me, "Par moi-même"), (.friend, "Demander à un proche")],
-                                  selection: $mode)
+                    Picker("Mode", selection: $mode) {
+                        Text("Par moi-même").tag(Mode.me)
+                        Text("Demander à un proche").tag(Mode.friend)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
 
-                if items.isEmpty {
-                    VStack(spacing: 12) {
-                        BlobView(mood: .calm, size: 100)
-                        Text("Rien à débloquer").font(.system(size: 18, weight: .semibold, design: .rounded))
-                        Text("Tu n'as encore rien bloqué. Ajoute une app ou un site, puis reviens ici au besoin.").foregroundStyle(Theme.muted)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 60)
-                } else {
-                    StepCard(number: 1, title: "Quoi débloquer") {
-                        FlowLayout(spacing: 8) {
-                            ForEach(items, id: \.key) { it in
-                                let on = selected.contains(it.key)
-                                Button {
-                                    if on { selected.remove(it.key) } else { selected.insert(it.key) }
-                                } label: {
-                                    Label(it.name, systemImage: on ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                        .padding(.horizontal, 14).padding(.vertical, 8)
-                                        .foregroundStyle(on ? Theme.accent : .white)
-                                        .background(on ? Theme.accent.opacity(0.18) : Theme.bg, in: Capsule())
-                                }
-                                .buttonStyle(.plain).disabled(countdown != nil)
-                                .accessibilityAddTraits(on ? .isSelected : [])
+                FlowLayout(spacing: 8, centered: true) {
+                    ForEach(items, id: \.key) { item in
+                        let on = selected.contains(item.key)
+                        Chip(selected: on) {
+                            if on { selected.remove(item.key) } else { selected.insert(item.key) }
+                        } label: {
+                            HStack(spacing: 6) {
+                                ItemIcon(key: item.key, size: 18)
+                                Text(item.name)
                             }
                         }
                     }
+                }
+                .disabled(countdown != nil)
 
-                    StepCard(number: 2, title: "Combien de temps") {
-                        FlowLayout(spacing: 8) {
-                            ForEach(durations, id: \.1) { d in
-                                let on = minutes == d.1
-                                Button { minutes = d.1 } label: {
-                                    Text(d.0).font(.system(size: 13, weight: .semibold, design: .rounded))
-                                        .padding(.horizontal, 16).padding(.vertical, 8)
-                                        .foregroundStyle(.white)
-                                        .background(on ? AnyShapeStyle(Theme.accent2) : AnyShapeStyle(Theme.bg), in: Capsule())
-                                }
-                                .buttonStyle(.plain).disabled(countdown != nil)
-                                .accessibilityAddTraits(on ? .isSelected : [])
-                            }
-                        }
+                FlowLayout(spacing: 8, centered: true) {
+                    ForEach(PauseDuration.allCases) { d in
+                        Chip(selected: duration == d) { duration = d } label: { Text(d.label) }
                     }
+                }
+                .disabled(countdown != nil)
 
-                    if !SelfUnlock.enabled || mode == .friend {
-                        friendSection
-                    } else {
-                    // Conservé : déblocage solo (justification + 60 s). Réactiver via SelfUnlock.enabled.
-                    StepCard(number: 3, title: "Pourquoi") {
-                        ZStack(alignment: .topLeading) {
-                            TextEditor(text: $reason)
-                                .font(.system(size: 14, design: .rounded))
-                                .scrollContentBackground(.hidden)
-                                .padding(10).frame(minHeight: 120)
-                                .background(Theme.bg, in: RoundedRectangle(cornerRadius: 16))
-                                .disabled(countdown != nil)
-                            if reason.isEmpty {
-                                Text("Ex. : soirée film du samedi, ou formation SEO pour mon travail (YouTube)…")
-                                    .foregroundStyle(Theme.muted).padding(.horizontal, 16).padding(.vertical, 18)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                        HStack(spacing: 10) {
-                            ProgressView(value: Double(min(chars, Self.minChars)), total: Double(Self.minChars))
-                                .tint(remainingChars == 0 ? Theme.accent : .orange)
-                            Text(remainingChars > 0 ? "\(chars)/\(Self.minChars)" : "Parfait")
-                                .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
-                                .foregroundStyle(remainingChars > 0 ? .orange : Theme.accent)
-                        }
-                    }
+                if usingFriend { friendSections } else { selfSections }
 
-                    if let c = countdown {
-                        Card {
-                            HStack(spacing: 14) {
-                                ZStack {
-                                    Circle().stroke(Theme.bg, lineWidth: 6)
-                                    Circle().trim(from: 0, to: CGFloat(Self.wait - c) / CGFloat(Self.wait))
-                                        .stroke(Theme.accent, style: .init(lineWidth: 6, lineCap: .round))
-                                        .rotationEffect(.degrees(-90))
-                                    Text("\(c)").font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit())
-                                }
-                                .frame(width: 60, height: 60)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Prends un instant").font(.system(size: 16, weight: .semibold, design: .rounded))
-                                    Text("En as-tu vraiment besoin ?").foregroundStyle(Theme.muted)
-                                }
-                                Spacer()
-                                PillButton(title: "Annuler", style: .subtle) { cancel() }
-                                if c == 0 { PillButton(title: "Confirmer", icon: "lock.open.fill") { confirm() } }
-                            }
-                        }
-                    } else {
-                        PrimaryCTA(title: "Demander le déblocage", enabled: canRequest, action: startCountdown)
-                    }
-                    }
+                Button { router.sheet = .history } label: {
+                    Label("Historique", systemImage: "clock.arrow.circlepath")
+                }
+                .buttonStyle(GlassPill(small: true))
+                .padding(.top, 6)
+            }
+            .frame(maxWidth: 520)
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+    }
 
-                    requestsSection
-
-                    if done {
-                        Banner(icon: "checkmark.circle.fill", text: "Débloqué ! Tu peux maintenant retirer l'élément de la liste si besoin. Bon usage.")
+    // MARK: Demande à un proche
+    @ViewBuilder private var friendSections: some View {
+        if store.eligibleContacts.count > 1 {
+            FlowLayout(spacing: 8, centered: true) {
+                ForEach(store.eligibleContacts) { c in
+                    Chip(selected: selectedContact?.id == c.id) { contactID = c.id } label: {
+                        Text("À \(c.name)")
                     }
                 }
             }
-            .padding(.horizontal, 28).padding(.top, 40).padding(.bottom, 28)
         }
-        .scrollIndicators(.hidden)
-        .onAppear { applyPreselect() }
-        .onChange(of: router.preselect) { _, _ in applyPreselect() }
+
+        VStack(alignment: .leading, spacing: 10) {
+            if let c = selectedContact {
+                Text("Ton message à \(c.name)").font(.caption).faded()
+            }
+            TextField("", text: $friendMessage, axis: .vertical)
+                .accessibilityLabel("Ton message")
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .font(.system(size: 15))
+                .lineLimit(2...6)
+                // macOS ignore la couleur d'un « prompt » : exemple dessiné à part.
+                .overlay(alignment: .topLeading) {
+                    if friendMessage.isEmpty {
+                        Text("Ex. : soirée film avec des amis, je peux avoir Apple TV ?")
+                            .font(.system(size: 15))
+                            .foregroundStyle(.white.opacity(0.65))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+            if let c = selectedContact {
+                DisclosureGroup("Voir ce que \(c.name) recevra", isExpanded: $showPreview) {
+                    Text(ApprovalService.requestBody(
+                        names: chosen.isEmpty ? "…" : chosen.map(store.name(for:)).joined(separator: ", "),
+                        minutes: duration.minutes,
+                        message: message.isEmpty ? "…" : message))
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 6)
+                }
+                .font(.caption)
+                .faded()
+            }
+        }
+        .glassCard()
+
+        VStack(spacing: 8) {
+            Button(sending ? "Envoi…" : "Envoyer la demande", action: send)
+                .buttonStyle(PrimaryPill())
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(missing != nil || sending)
+            Text(missing ?? "⌘↩ pour envoyer").font(.caption).faded()
+            if let sendError {
+                Label(sendError, systemImage: "exclamationmark.triangle.fill")
+                    .multilineTextAlignment(.center)
+                    .glassCard(radius: 14)
+            }
+            if let sentNote {
+                Label(sentNote, systemImage: "paperplane.fill").faded()
+            }
+        }
+    }
+
+    private func send() {
+        guard missing == nil, let c = selectedContact else { return }
+        sending = true; sendError = nil; sentNote = nil
+        let keys = chosen, text = message, minutes = duration.minutes
+        Task {
+            let result = await ApprovalService.shared.sendRequest(to: c, items: keys, minutes: minutes, message: text)
+            sending = false
+            switch result {
+            case .sent:
+                sentNote = "Envoyé à \(c.name). La réponse sera appliquée automatiquement."
+                selected = []; friendMessage = ""
+            case .draft:
+                sendError = "Bokeh n'a pas pu envoyer lui-même. Un brouillon est ouvert dans Messages : envoie-le à \(c.name)."
+                selected = []; friendMessage = ""
+            case .failed:
+                sendError = "Le message n'est pas parti. Vérifie les coordonnées de \(c.name) et l'autorisation Automatisation > Messages."
+            case .alreadyPending:
+                sendError = "Une demande attend déjà la réponse de \(c.name)."
+            }
+        }
+    }
+
+    // MARK: Demande en attente
+    private func pendingCard(_ r: ApprovalRequest) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ListRow(title: "En attente de \(r.contactName)",
+                    subtitle: "\(r.items.map(store.name(for:)).joined(separator: ", ")) · envoyé à \(Fmt.time(r.created)), expire à \(Fmt.time(r.created.addingTimeInterval(3600)))") {
+                Image(systemName: "clock.fill").frame(width: 22).accessibilityHidden(true)
+            } trailing: {
+                EmptyView()
+            }
+            HStack {
+                if let f = requestFeedback[r.id] {
+                    Text(f).font(.caption).faded()
+                }
+                Spacer()
+                Button("Annuler la demande") { store.cancelRequest(r.id) }
+                    .buttonStyle(GlassPill(small: true))
+                Button("Vérifier maintenant") {
+                    requestFeedback[r.id] = ApprovalService.shared.checkNow(r)
+                }
+                .buttonStyle(GlassPill(small: true))
+            }
+        }
+        .glassCard()
+    }
+
+    // MARK: Pause solo (désactivée, voir SelfUnlock)
+    @ViewBuilder private var selfSections: some View {
+        let chars = reason.trimmingCharacters(in: .whitespacesAndNewlines).count
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Ta raison", text: $reason,
+                      prompt: Text("Ex. : formation pour mon travail (YouTube)…"), axis: .vertical)
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .lineLimit(4...8)
+                .disabled(countdown != nil)
+            ProgressView(value: Double(min(chars, Self.minChars)), total: Double(Self.minChars)) {
+                Text(chars < Self.minChars ? "\(chars)/\(Self.minChars) caractères" : "Parfait").font(.caption)
+            }
+            .tint(.white)
+        }
+        .glassCard()
+        if let c = countdown {
+            Text(c > 0 ? "Prends un instant : \(c) s" : "En as-tu vraiment besoin ?").monospacedDigit()
+            HStack {
+                Button("Annuler", action: cancel).buttonStyle(GlassPill())
+                Button("Confirmer", action: confirm).buttonStyle(PrimaryPill()).disabled(c > 0)
+            }
+        } else {
+            Button("Demander le déblocage", action: startCountdown)
+                .buttonStyle(PrimaryPill())
+                .disabled(chosen.isEmpty || chars < Self.minChars)
+        }
+        if done {
+            Label("Débloqué. Tu peux maintenant retirer l'élément de la liste au besoin.", systemImage: "checkmark.circle.fill")
+        }
     }
 
     private func applyPreselect() {
@@ -326,8 +301,36 @@ struct UnlockView: View {
 
     private func confirm() {
         timer?.invalidate()
-        store.addUnlock(items: Array(selected), minutes: minutes,
+        store.addUnlock(items: chosen, minutes: duration.minutes,
                         reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
         selected = []; reason = ""; countdown = nil; done = true
+    }
+}
+
+/// La durée « jusqu'à minuit » est calculée au moment de l'envoi, pas au moment du clic.
+enum PauseDuration: CaseIterable, Identifiable {
+    case quarter, half, hour, twoHours, midnight
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .quarter: "15 min"
+        case .half: "30 min"
+        case .hour: "1 h"
+        case .twoHours: "2 h"
+        case .midnight: "Minuit"
+        }
+    }
+
+    var minutes: Int {
+        switch self {
+        case .quarter: return 15
+        case .half: return 30
+        case .hour: return 60
+        case .twoHours: return 120
+        case .midnight:
+            let end = Calendar.current.startOfDay(for: Date()).addingTimeInterval(86400)
+            return max(1, Int(end.timeIntervalSinceNow / 60))
+        }
     }
 }

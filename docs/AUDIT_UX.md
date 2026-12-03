@@ -1,3 +1,5 @@
+> Rempart s'appelle désormais Bokeh. Cet audit date d'avant le changement et garde l'ancien nom.
+
 # Audit UX de Rempart
 
 Périmètre : code lu sur la branche `feature/audit-ux` (base `dev` @ f5083bb). Écrans : `OnboardingView`, `ContentView` (Sidebar, Dashboard, Journal), `UnlockView`, `AppsView`, `SitesView`, `CircleView`, `Components`, `Blob`, `AppBlocker` (overlay), `StayAlive`, `ApprovalService`, `Resources/block.html`.

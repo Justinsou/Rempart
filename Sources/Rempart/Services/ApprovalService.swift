@@ -3,6 +3,13 @@ import AppKit
 import SQLite3
 import UserNotifications
 
+enum SendResult {
+    case sent          // parti par Messages
+    case draft         // Messages ouvert avec un brouillon : à envoyer à la main
+    case failed
+    case alreadyPending
+}
+
 /// Envoie les demandes via l'app Messages (iMessage / SMS) et lit les réponses
 /// (OUI / OUI15 / NON) dans la conversation.
 @MainActor
@@ -10,6 +17,13 @@ final class ApprovalService: ObservableObject {
     static let shared = ApprovalService()
     private var timer: Timer?
     private var checking = Set<UUID>()
+
+    /// nil tant qu'aucun envoi n'a été tenté.
+    static var automationAllowed: Bool? {
+        get { UserDefaults.standard.object(forKey: "messagesAutomationAllowed") as? Bool }
+        set { UserDefaults.standard.set(newValue, forKey: "messagesAutomationAllowed") }
+    }
+    static let messagesDBPath = NSHomeDirectory() + "/Library/Messages/chat.db"
 
     func start() { refreshTimer() }
 
@@ -30,7 +44,7 @@ final class ApprovalService: ObservableObject {
     func checkNow(_ r: ApprovalRequest) -> String {
         let store = RulesStore.shared
         guard canReadMessages() else {
-            return "Accès refusé à Messages. Ajoute Rempart dans Accès complet au disque (puis relance l'app)."
+            return "Bokeh ne peut pas lire Messages. Ajoute-le dans Accès complet au disque, puis relance l'app."
         }
         guard let decision = findDecision(for: r) else {
             return "Pas encore de réponse (OUI / OUI15 / NON) reçue de \(r.contactName)."
@@ -55,9 +69,9 @@ final class ApprovalService: ObservableObject {
         }
     }
 
-    private func canReadMessages() -> Bool {
+    func canReadMessages() -> Bool {
         var db: OpaquePointer?
-        guard sqlite3_open_v2(NSHomeDirectory() + "/Library/Messages/chat.db", &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+        guard sqlite3_open_v2(Self.messagesDBPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               let db else { return false }
         defer { sqlite3_close(db) }
         var probe: OpaquePointer?
@@ -67,41 +81,51 @@ final class ApprovalService: ObservableObject {
     }
 
     // MARK: Envoi
-    @discardableResult
-    func sendRequest(to contact: TrustedContact, items: [String], minutes: Int, message: String) async -> Bool {
-        let store = RulesStore.shared
-        let names = items.map(store.name(for:)).joined(separator: ", ")
+    /// Texte exact reçu par le proche (aussi montré en aperçu avant l'envoi).
+    static func requestBody(names: String, minutes: Int, message: String) -> String {
         let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
         let first = who.split(separator: " ").first.map(String.init) ?? who
-        let duration = Self.format(minutes)
         let reply = minutes > 15
             ? "Réponds OUI pour accepter, OUI15 pour 15 min seulement, ou NON."
             : "Réponds juste OUI ou NON."
-        let body = """
-        Salut ! \(first) utilise Rempart pour limiter son temps d'écran et te demande de l'aide.
-        Il ou elle aimerait débloquer \(names) pendant \(duration).
+        return """
+        Salut ! \(first) utilise Bokeh pour limiter son temps d'écran et te demande de l'aide.
+        Il ou elle aimerait débloquer \(names) pendant \(format(minutes)).
 
         « \(message) »
 
         \(reply)
-        Dire NON, c'est aider : tu n'as pas à te justifier. Sans réponse de ta part, rien n'est débloqué.
+        Dire NON, c'est aider : tu n'as pas à te justifier. La demande expire dans 1 h ; sans réponse, rien n'est débloqué.
         """
-        guard sendMessage(to: contact.handle, text: body) else { return false }
+    }
+
+    /// Une seule demande en attente par proche : sinon un seul « OUI » les accepterait toutes.
+    func hasPendingRequest(for contact: TrustedContact) -> Bool {
+        RulesStore.shared.pendingRequests.contains { $0.replyTopic == contact.handle }
+    }
+
+    func sendRequest(to contact: TrustedContact, items: [String], minutes: Int, message: String) async -> SendResult {
+        let store = RulesStore.shared
+        guard !store.isOwnHandle(contact.handle) else { return .failed }
+        guard !hasPendingRequest(for: contact) else { return .alreadyPending }
+        let names = items.map(store.name(for:)).joined(separator: ", ")
+        let result = sendMessage(to: contact.handle,
+                                 text: Self.requestBody(names: names, minutes: minutes, message: message))
+        guard result != .failed else { return .failed }
         store.addRequest(ApprovalRequest(
             contactName: contact.name, replyTopic: contact.handle, items: items,
             minutes: minutes, message: message, created: Date(),
             status: .pending, grantedMinutes: nil, marker: nil
         ))
         refreshTimer()
-        return true
+        return result
     }
 
-    @discardableResult
-    func sendTest(to contact: TrustedContact) -> Bool {
+    func sendTest(to contact: TrustedContact) -> SendResult {
         let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
         return sendMessage(to: contact.handle, text: """
-        Rempart — test
-        \(who) t'a ajouté comme proche de confiance dans Rempart, une app qui limite son temps d'écran.
+        Bokeh — test
+        \(who) t'a ajouté comme proche de confiance dans Bokeh, une app qui limite son temps d'écran.
         Tu recevras ici ses demandes de déblocage. Réponds simplement OUI ou NON : tu peux toujours dire NON.
         """)
     }
@@ -112,7 +136,7 @@ final class ApprovalService: ObservableObject {
             : "\(minutes) min"
     }
 
-    private func sendMessage(to handle: String, text: String) -> Bool {
+    private func sendMessage(to handle: String, text: String) -> SendResult {
         let h = handle.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let t = text.replacingOccurrences(of: "\\", with: "\\\\")
@@ -127,16 +151,19 @@ final class ApprovalService: ObservableObject {
         """
         var err: NSDictionary?
         NSAppleScript(source: src)?.executeAndReturnError(&err)
-        if err == nil { return true }
+        if err == nil {
+            Self.automationAllowed = true
+            return .sent
+        }
+        if err?[NSAppleScript.errorNumber] as? Int == -1743 { Self.automationAllowed = false }
 
         // Repli : ouvre une conversation pré-remplie (SMS/iMessage).
         let sms = "sms:" + handle.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)!
             + "&body=" + text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!
         if let url = URL(string: sms) {
-            NSWorkspace.shared.open(url)
-            return true
+            return NSWorkspace.shared.open(url) ? .draft : .failed
         }
-        return false
+        return .failed
     }
 
     // MARK: Réponses
@@ -162,11 +189,10 @@ final class ApprovalService: ObservableObject {
 
         // Base SQLite de Messages (nécessite « Accès complet au disque »).
         // Seuls les messages reçus APRÈS la demande comptent.
-        return decisionFromChatDB(handle: handle, since: since)
+        return Self.decisionFromChatDB(path: Self.messagesDBPath, handle: handle, since: since)
     }
 
-    private func decisionFromChatDB(handle: String, since: Int) -> String? {
-        let path = NSHomeDirectory() + "/Library/Messages/chat.db"
+    static func decisionFromChatDB(path: String, handle: String, since: Int) -> String? {
         var db: OpaquePointer?
         guard sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else { return nil }
         defer { sqlite3_close(db) }
@@ -176,6 +202,10 @@ final class ApprovalService: ObservableObject {
         SELECT m.text, m.attributedBody FROM message m
         JOIN handle h ON m.handle_id = h.ROWID
         WHERE m.is_from_me = 0
+          -- Ignore les groupes : un « ok » écrit à d'autres personnes n'est pas une réponse.
+          AND NOT EXISTS (SELECT 1 FROM chat_message_join cmj
+                          JOIN chat c ON c.ROWID = cmj.chat_id
+                          WHERE cmj.message_id = m.ROWID AND c.style = 43)
           AND m.date/1000000000 + 978307200 >= ?
           AND (REPLACE(REPLACE(REPLACE(REPLACE(LOWER(h.id),' ',''),'-',''),'(',''),')','') LIKE '%' || ? || '%'
                OR ? LIKE '%' || REPLACE(REPLACE(REPLACE(REPLACE(LOWER(h.id),' ',''),'-',''),'(',''),')','') || '%')
@@ -195,7 +225,7 @@ final class ApprovalService: ObservableObject {
         }
 
         while sqlite3_step(stmt) == SQLITE_ROW {
-            if let text = Self.messageText(stmt), let d = parseDecision(text) { return d }
+            if let text = messageText(stmt), let d = parseDecision(text) { return d }
         }
         return nil
     }
@@ -225,7 +255,7 @@ final class ApprovalService: ObservableObject {
         return String(bytes: bytes[i..<i + len], encoding: .utf8)
     }
 
-    private func parseDecision(_ raw: String) -> String? {
+    static func parseDecision(_ raw: String) -> String? {
         let t = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             .replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: ".", with: "")

@@ -1,13 +1,30 @@
 #!/bin/bash
-# Compile Rempart, crée Rempart.app, signe localement et installe dans /Applications.
+# Compile Bokeh, crée Bokeh.app, signe localement et installe dans /Applications.
+# Noms internes conservés pour ne rien casser : identifiant com.rempart.app, exécutable « Rempart »,
+# données dans Application Support/Rempart et /Users/Shared/Rempart, service système com.rempart.hosts.
 # Usage : scripts/build-app.sh [--no-install]
 set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-APP="$ROOT/build/Rempart.app"
+APP="$ROOT/build/Bokeh.app"
+
+# Les Command Line Tools 27 n'incluent pas le module SwiftUIMacros : avec le SDK macOS 27,
+# « @State » ne compile pas sans Xcode. Le SDK 26 compile et donne le style Liquid Glass.
+CLT=/Library/Developer/CommandLineTools
+if [ -z "${SDKROOT:-}" ] && [ "$(xcode-select -p)" = "$CLT" ] && [ -d "$CLT/SDKs/MacOSX26.sdk" ]; then
+  export SDKROOT="$CLT/SDKs/MacOSX26.sdk"
+fi
+
+# Le nouveau système de compilation inscrit la version minimale à la place de celle du SDK ;
+# macOS donnerait alors l'ancienne apparence à l'app. On la précise à l'éditeur de liens.
+LINK_FLAGS=()
+if [ -n "${SDKROOT:-}" ]; then
+  SDK_VERSION="$(plutil -extract Version raw "$SDKROOT/SDKSettings.plist")"
+  LINK_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION")
+fi
 
 echo "→ Compilation (release)…"
-swift build -c release --arch arm64
+swift build -c release --arch arm64 "${LINK_FLAGS[@]}"
 BIN="$(swift build -c release --arch arm64 --show-bin-path)/Rempart"
 
 echo "→ Création du bundle…"
@@ -20,7 +37,11 @@ cp scripts/rempart-hosts-daemon.sh scripts/com.rempart.hosts.plist scripts/insta
 echo "→ Icône…"
 ICONSET="$ROOT/build/AppIcon.iconset"
 rm -rf "$ICONSET"
-swift scripts/make-icon.swift "$ICONSET"
+# Un fichier avec du code de premier niveau doit s'appeler main.swift quand il y en a plusieurs.
+mkdir -p "$ROOT/build/icon"
+cp scripts/make-icon.swift "$ROOT/build/icon/main.swift"
+swiftc -o "$ROOT/build/icon/make-icon" Sources/Rempart/Mascot/NimbusArt.swift "$ROOT/build/icon/main.swift"
+"$ROOT/build/icon/make-icon" "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<'EOF'
@@ -28,18 +49,21 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Rempart</string>
-    <key>CFBundleDisplayName</key><string>Rempart</string>
+    <key>CFBundleName</key><string>Bokeh</string>
+    <key>CFBundleDisplayName</key><string>Bokeh</string>
     <key>CFBundleIdentifier</key><string>com.rempart.app</string>
     <key>CFBundleExecutable</key><string>Rempart</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>2.0</string>
+    <key>CFBundleVersion</key><string>2</string>
+    <!-- Menus et contrôles système en français -->
+    <key>CFBundleDevelopmentRegion</key><string>fr</string>
+    <key>CFBundleLocalizations</key><array><string>fr</string></array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Rempart lit et redirige les onglets de ton navigateur, et envoie / lit des messages pour les demandes de déblocage à tes proches.</string>
+    <string>Bokeh lit et redirige les onglets de ton navigateur, et envoie / lit des messages pour les demandes de déblocage à tes proches.</string>
 </dict>
 </plist>
 EOF
@@ -54,8 +78,9 @@ codesign --force --options runtime --entitlements scripts/Rempart.entitlements -
 if [ "$1" != "--no-install" ]; then
   echo "→ Installation dans /Applications…"
   pkill -x Rempart 2>/dev/null || true
-  rm -rf /Applications/Rempart.app
-  cp -R "$APP" /Applications/Rempart.app
-  echo "Installé : /Applications/Rempart.app"
+  rm -rf /Applications/Rempart.app /Applications/Bokeh.app   # l'ancien nom aussi : un seul exemplaire de l'app
+  cp -R "$APP" /Applications/Bokeh.app
+  touch /Applications/Bokeh.app   # le Finder et le Dock relisent alors l'icône
+  echo "Installé : /Applications/Bokeh.app"
 fi
 echo "Terminé."

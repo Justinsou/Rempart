@@ -1,52 +1,36 @@
 import SwiftUI
 import AppKit
 
-enum Theme {
-    static let bg = Color(red: 0.07, green: 0.07, blue: 0.08)
-    static let sidebar = Color(red: 0.055, green: 0.055, blue: 0.065)
-    static let card = Color(red: 0.115, green: 0.115, blue: 0.13)
-    static let muted = Color(white: 0.62)
-    static let accent = Color(red: 0.30, green: 0.70, blue: 0.97)
-    static let accent2 = Color(red: 0.04, green: 0.50, blue: 0.86)
-    static var gradient: LinearGradient {
-        LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-}
-
 enum Tab: String, CaseIterable, Identifiable {
-    case dashboard, apps, sites, unlock, circle, journal
+    case dashboard, blocks, unlock, circle
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .dashboard: "Tableau de bord"
-        case .apps: "Apps"
-        case .sites: "Sites web"
-        case .unlock: "Débloquer"
+        case .dashboard: "Aujourd'hui"
+        case .blocks: "Blocages"
+        case .unlock: "Pauses"
         case .circle: "Proches"
-        case .journal: "Journal"
         }
     }
-    var icon: String {
-        switch self {
-        case .dashboard: "shield.lefthalf.filled"
-        case .apps: "square.grid.2x2"
-        case .sites: "globe"
-        case .unlock: "lock.open"
-        case .circle: "person.2"
-        case .journal: "book.closed"
-        }
-    }
+}
+
+/// Les feuilles de la fenêtre principale.
+enum AppSheet: String, Identifiable {
+    case add, health, history, profile, contact, settings
+    var id: String { rawValue }
 }
 
 @MainActor
 final class AppRouter: ObservableObject {
     static let shared = AppRouter()
     @Published var tab: Tab = .dashboard
+    @Published var sheet: AppSheet?
     @Published var preselect: Set<String> = []
     var openWindow: (() -> Void)?
 
     func showMain(tab: Tab) {
         self.tab = tab
+        sheet = nil
         NSApp.activate(ignoringOtherApps: true)
         if let w = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) {
             w.makeKeyAndOrderFront(nil)
@@ -58,12 +42,14 @@ final class AppRouter: ObservableObject {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.appearance = NSAppearance(named: .darkAqua)
         MainActor.assumeIsolated {
             _ = RulesStore.shared
             AppBlocker.shared.start()
             WebBlocker.shared.start()
             ApprovalService.shared.start()
+            SystemHealth.shared.refresh()
+            MascotIcons.shared.start()
+            Task { await SiteIcons.shared.prefetch(RulesStore.shared.sites.map(\.domain)) }
             PauseNotifier.askPermission()
             for w in NSApp.windows where w.identifier?.rawValue.contains("main") == true {
                 WindowKeepAlive.shared.watch(w)
@@ -82,29 +68,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-extension RempartApp {
-    /// Compte à rebours court pour la barre de menus.
-    static func remaining(_ s: UnlockSession, now: Date) -> String {
-        let t = max(0, Int(s.end.timeIntervalSince(now)))
-        if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
-        return String(format: "%d:%02d", t / 60, t % 60)
-    }
-}
-
 @main
 struct RempartApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var store = RulesStore.shared
     @StateObject private var router = AppRouter.shared
     @StateObject private var quitGuard = QuitGuard.shared
+    @StateObject private var icons = MascotIcons.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("Rempart", id: "main") {
+        Window("Bokeh", id: "main") {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(router)
-                .frame(minWidth: 860, minHeight: 560)
+                .frame(minWidth: 720, minHeight: 580)
+                .environment(\.locale, Fmt.locale)
                 .background(KeepAliveWindow())
                 .onAppear { router.openWindow = { openWindow(id: "main") } }
                 .sheet(isPresented: $quitGuard.isPresented) {
@@ -112,9 +91,17 @@ struct RempartApp: App {
                 }
         }
         .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 920, height: 700)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Réglages…") {
+                    AppRouter.shared.showMain(tab: AppRouter.shared.tab)
+                    AppRouter.shared.sheet = .settings
+                }
+                .keyboardShortcut(",")
+            }
             CommandGroup(replacing: .appTermination) {
-                Button("Quitter Rempart…") { QuitGuard.shared.requestQuit() }
+                Button("Quitter Bokeh…") { QuitGuard.shared.requestQuit() }
                     .keyboardShortcut("q")
             }
             CommandMenu("Aller à") {
@@ -129,10 +116,10 @@ struct RempartApp: App {
             MenuBarContent()
                 .environmentObject(store)
         } label: {
+            // Nimbus en couleur : son style et son humeur se lisent sans ouvrir l'app.
+            Image(nsImage: icons.menuImage)
             if let s = store.activeSessions.first {
-                Text(Self.remaining(s, now: store.now))
-            } else {
-                Image(nsImage: MenuBarIcon.blob)
+                Text(Fmt.clock(s.end.timeIntervalSince(store.now)))
             }
         }
     }
@@ -142,18 +129,22 @@ struct MenuBarContent: View {
     @EnvironmentObject var store: RulesStore
     var body: some View {
         if store.activeSessions.isEmpty {
-            Text("Protégé")
+            Text("Protection active")
         } else {
             Text("Pauses en cours")
             ForEach(store.activeSessions) { s in
-                Text("\(s.items.map(store.name(for:)).joined(separator: ", ")) · \(RempartApp.remaining(s, now: store.now))")
+                Text("\(s.items.map(store.name(for:)).joined(separator: ", ")) · \(Fmt.clock(s.end.timeIntervalSince(store.now)))")
             }
         }
         Divider()
-        Button("Ouvrir Rempart") { AppRouter.shared.showMain(tab: .dashboard) }
-        Button("Débloquer…") { AppRouter.shared.showMain(tab: .unlock) }
+        Button("Ouvrir Bokeh") { AppRouter.shared.showMain(tab: .dashboard) }
+        Button("Demander une pause…") { AppRouter.shared.showMain(tab: .unlock) }
+        Button("Réglages…") {
+            AppRouter.shared.showMain(tab: AppRouter.shared.tab)
+            AppRouter.shared.sheet = .settings
+        }
         Divider()
-        Button("Quitter Rempart…") {
+        Button("Quitter Bokeh…") {
             AppRouter.shared.showMain(tab: .dashboard)
             QuitGuard.shared.requestQuit()
         }

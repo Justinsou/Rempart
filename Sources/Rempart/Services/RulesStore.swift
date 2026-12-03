@@ -8,10 +8,11 @@ final class RulesStore: ObservableObject {
 
     @Published private(set) var state = AppState()
     @Published var now = Date()
-    /// Dernière pause commencée, pour l'afficher une fois. L'utilisateur la ferme ; le compte à rebours reste.
-    @Published var freshPause: UnlockSession?
+    /// Le fichier d'état existe mais n'a pas pu être lu : on garde les règles système en place.
+    private(set) var loadFailed = false
 
     private let supportDir: URL
+    var supportURL: URL { supportDir }
     private let stateURL: URL
     static let hostsRulesDir = "/Users/Shared/Rempart"
     static let hostsRulesPath = "/Users/Shared/Rempart/hosts-rules.txt"
@@ -31,8 +32,21 @@ final class RulesStore: ObservableObject {
                                                  attributes: [.posixPermissions: 0o700])
         try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: supportDir.path)
         load()
-        syncHosts()
+        // Après un échec de lecture, réécrire les règles débloquerait tout.
+        if !loadFailed { syncHosts() }
         updateTimer()
+        observeDayChange()
+    }
+
+    /// Sans pause active, aucun minuteur ne tourne : on rafraîchit la date au changement
+    /// de jour et au réveil, sinon « aujourd'hui » reste figé sur la veille.
+    private func observeDayChange() {
+        let refresh: @Sendable (Notification) -> Void = { [weak self] _ in
+            Task { @MainActor in self?.now = Date() }
+        }
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main, using: refresh)
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: refresh)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: refresh)
     }
 
     /// Le timer d'1 s n'existe que tant qu'un déblocage est actif.
@@ -48,10 +62,21 @@ final class RulesStore: ObservableObject {
 
     // MARK: Persistance
     private func load() {
-        guard let data = try? Data(contentsOf: stateURL),
-              var s = try? JSONDecoder().decode(AppState.self, from: data) else { return }
+        guard let data = try? Data(contentsOf: stateURL) else { return }
+        guard var s = try? JSONDecoder().decode(AppState.self, from: data) else {
+            // Met le fichier illisible de côté avant qu'une sauvegarde ne l'écrase.
+            loadFailed = true
+            let backup = supportDir.appendingPathComponent("state-illisible-\(Int(Date().timeIntervalSince1970)).json")
+            try? FileManager.default.copyItem(at: stateURL, to: backup)
+            return
+        }
         // Nettoie les anciens contacts ntfy (sans vrai numéro / e-mail).
         s.contacts.removeAll { $0.handle.isEmpty || $0.handle.hasPrefix("rempart-") }
+        s.apps.removeAll { BlockPolicy.protectedBundleIDs.contains($0.bundleID) }
+        // Une règle sans chemin d'app (anciennes versions) : on le retrouve par l'identifiant.
+        for i in s.apps.indices where s.apps[i].path == nil {
+            s.apps[i].path = NSWorkspace.shared.urlForApplication(withBundleIdentifier: s.apps[i].bundleID)?.path
+        }
         state = s
     }
 
@@ -104,6 +129,7 @@ final class RulesStore: ObservableObject {
             guard canRemoveApp(app.bundleID) else { return false }
             mutate { $0.apps.remove(at: i) }
         } else {
+            guard !BlockPolicy.protectedBundleIDs.contains(app.bundleID) else { return false }
             mutate { $0.apps.append(app) }
         }
         return true
@@ -113,6 +139,7 @@ final class RulesStore: ObservableObject {
     func addSite(_ raw: String) -> Bool {
         guard let d = Self.normalize(raw), !isSiteListed(d) else { return false }
         mutate { $0.sites.append(BlockedSite(domain: d)) }
+        Task { await SiteIcons.shared.fetch(d) }
         return true
     }
 
@@ -120,6 +147,7 @@ final class RulesStore: ObservableObject {
     func removeSite(_ s: BlockedSite) -> Bool {
         guard canRemoveSite(s.domain) else { return false }
         mutate { $0.sites.removeAll { $0.domain == s.domain } }
+        SiteIcons.shared.forget(s.domain)
         return true
     }
 
@@ -134,7 +162,7 @@ final class RulesStore: ObservableObject {
     }
 
     // MARK: Déblocages
-    private func unlockEnd(for key: String) -> Date? {
+    func unlockEnd(for key: String) -> Date? {
         state.sessions.filter { $0.items.contains(key) && $0.start <= now && $0.end > now }
             .map(\.end).max()
     }
@@ -177,7 +205,6 @@ final class RulesStore: ObservableObject {
         let session = UnlockSession(items: items, start: start, end: end, reason: reason)
         let entry = JournalEntry(date: start, reason: reason, itemNames: items.map(name(for:)), minutes: minutes)
         mutate { $0.sessions.append(session); $0.journal.append(entry) }
-        freshPause = session
         let by = reason.hasPrefix("Approuvé par ")
             ? String(reason.dropFirst("Approuvé par ".count).prefix(while: { $0 != "—" }).trimmingCharacters(in: .whitespaces))
             : nil
@@ -198,12 +225,11 @@ final class RulesStore: ObservableObject {
         save()
     }
 
-    func lastDays(_ n: Int) -> [(label: String, count: Int)] {
+    func lastDays(_ n: Int) -> [DayCount] {
         let cal = Calendar.current
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "EEEEE"
         return (0..<n).reversed().map { offset in
-            let d = cal.date(byAdding: .day, value: -offset, to: now) ?? now
-            return (f.string(from: d).uppercased(), state.blockCounts[Self.dayFormatter.string(from: d)] ?? 0)
+            let d = cal.date(byAdding: .day, value: -offset, to: cal.startOfDay(for: now)) ?? now
+            return DayCount(date: d, count: state.blockCounts[Self.dayFormatter.string(from: d)] ?? 0)
         }
     }
 
@@ -225,7 +251,7 @@ final class RulesStore: ObservableObject {
         try? (lines.joined(separator: "\n") + "\n").write(toFile: Self.hostsRulesPath, atomically: true, encoding: .utf8)
         try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: Self.hostsRulesPath)
 
-        // Règles d'apps : le service système ferme ces apps même si Rempart est quitté.
+        // Règles d'apps : le service système ferme ces apps même si Bokeh est quitté.
         // Format : "<fin_du_déblocage_epoch ou 0>|<chemin de l'app>"
         var appLines: [String] = []
         for a in state.apps {
@@ -243,19 +269,57 @@ final class RulesStore: ObservableObject {
     var requests: [ApprovalRequest] { state.requests.sorted { $0.created > $1.created } }
     var pendingRequests: [ApprovalRequest] { state.requests.filter { $0.status == .pending } }
 
+    // MARK: Profil (mes propres coordonnées)
+    var ownHandles: [String] { state.ownHandles }
+    var hasOwnEmail: Bool { state.ownHandles.contains(where: Handle.isEmail) }
+    var hasOwnPhone: Bool { state.ownHandles.contains(where: Handle.isPhone) }
+    var profileComplete: Bool { hasOwnEmail && hasOwnPhone }
+
+    func isOwnHandle(_ handle: String) -> Bool { state.ownHandles.contains { Handle.same($0, handle) } }
+
+    /// Les proches qui peuvent réellement approuver (donc pas soi-même).
+    var eligibleContacts: [TrustedContact] { state.contacts.filter { !isOwnHandle($0.handle) } }
+
     @discardableResult
-    func addContact(name: String, handle: String) -> TrustedContact? {
+    func addOwnHandle(_ raw: String) -> Bool {
+        let h = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Handle.isEmail(h) || Handle.isPhone(h), !isOwnHandle(h) else { return false }
+        mutate {
+            $0.ownHandles.append(h)
+            // Une demande envoyée à soi-même ne doit plus pouvoir être acceptée.
+            for i in $0.requests.indices
+            where $0.requests[i].status == .pending && Handle.same($0.requests[i].replyTopic, h) {
+                $0.requests[i].status = .cancelled
+            }
+        }
+        return true
+    }
+
+    /// Même règle que les blocages : ajouter est libre, retirer demande une pause.
+    var canRemoveOwnHandle: Bool { !state.onboarded || !activeSessions.isEmpty }
+
+    func removeOwnHandle(_ h: String) {
+        guard canRemoveOwnHandle else { return }
+        mutate { $0.ownHandles.removeAll { $0 == h } }
+    }
+
+    // MARK: Proches
+    enum ContactResult { case added, invalid, ownHandle }
+
+    @discardableResult
+    func addContact(name: String, handle: String) -> ContactResult {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let h = handle.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: " ", with: "")
-        guard !n.isEmpty, !h.isEmpty else { return nil }
+        guard !n.isEmpty, Handle.isEmail(h) || Handle.isPhone(h) else { return .invalid }
+        guard !isOwnHandle(h) else { return .ownHandle }
         // Ignore les anciens contacts ntfy (topic sans @ ni chiffre).
         let c = TrustedContact(name: n, handle: h)
         mutate {
             $0.contacts.removeAll { $0.handle.isEmpty || $0.handle.hasPrefix("rempart-") }
             $0.contacts.append(c)
         }
-        return c
+        return .added
     }
 
     func removeContact(_ c: TrustedContact) { mutate { $0.contacts.removeAll { $0.id == c.id } } }
@@ -264,6 +328,7 @@ final class RulesStore: ObservableObject {
 
     func resolveRequest(_ id: UUID, status: RequestStatus, grantedMinutes: Int? = nil) {
         guard let r = state.requests.first(where: { $0.id == id }), r.status == .pending else { return }
+        guard status != .approved || !isOwnHandle(r.replyTopic) else { return }
         mutate {
             if let i = $0.requests.firstIndex(where: { $0.id == id }) {
                 $0.requests[i].status = status
