@@ -88,6 +88,7 @@ private struct TopBar: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .focusEffectDisabled()
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityLabel(tab == .unlock && !store.pendingRequests.isEmpty
                                     ? "\(tab.title), une demande en attente" : tab.title)
@@ -112,6 +113,7 @@ private struct SettingsButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .focusEffectDisabled()
         .help("Réglages (⌘,)")
         .accessibilityLabel("Réglages")
     }

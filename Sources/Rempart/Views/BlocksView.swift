@@ -170,37 +170,73 @@ struct AddSiteField: View {
     @State private var input = ""
     @State private var error: String?
 
+    private var results: [SiteMatch] {
+        SiteCatalog.search(input, excluding: store.isSiteListed)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                TextField("Adresse du site", text: $input, prompt: Text("youtube.com"))
+                TextField("Nom ou adresse du site", text: $input, prompt: Text("youtube, crave, reddit…"))
                     .labelsHidden()
                     .glassField()
-                    .onSubmit(askAdd)
+                    .onSubmit(submit)
                     .onChange(of: input) { error = nil }
-                Button("Bloquer", action: askAdd)
+                Button("Bloquer", action: submit)
                     .buttonStyle(GlassPill())
-                    .disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(results.isEmpty)
             }
             if let error {
                 Label(error, systemImage: "exclamationmark.circle.fill").font(.caption)
             }
+            if !input.trimmingCharacters(in: .whitespaces).isEmpty {
+                let found = results
+                if found.isEmpty {
+                    Text("Rien à proposer. Essaie le nom du site, par exemple « crave ».")
+                        .font(.caption).faded()
+                } else {
+                    VStack(spacing: 2) {
+                        ForEach(found) { match in
+                            Button { ask(match) } label: {
+                                HStack(spacing: 10) {
+                                    SiteLogo(domain: match.domain, size: 26)
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(match.name).lineLimit(1)
+                                        if match.name != match.domain {
+                                            Text(match.domain).font(.caption).faded().lineLimit(1)
+                                        }
+                                    }
+                                    Spacer()
+                                    if match.guessed { Text("adresse possible").font(.caption2).faded() }
+                                }
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Bloquer \(match.name)")
+                        }
+                    }
+                    .task(id: input) {
+                        // Seuls les sites du catalogue demandent un logo ; une adresse devinée n'en demande pas.
+                        await SiteIcons.shared.prefetch(found.filter { !$0.guessed }.map(\.domain))
+                    }
+                }
+            }
         }
     }
 
-    private func askAdd() {
-        let raw = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty else { return }
-        guard let domain = RulesStore.normalize(raw) else {
-            error = "Ce n'est pas une adresse de site valide."
+    /// Entrée ou « Bloquer » : le premier choix proposé.
+    private func submit() {
+        guard let first = results.first else {
+            error = "Je ne trouve pas ce site. Essaie son nom."
             return
         }
-        guard !store.isSiteListed(domain) else {
-            error = "\(domain) est déjà bloqué."
-            return
-        }
-        BlockConfirm.shared.ask(toBlock: domain) {
-            if store.addSite(domain) { input = "" }
+        ask(first)
+    }
+
+    private func ask(_ match: SiteMatch) {
+        BlockConfirm.shared.ask(toBlock: match.domain) {
+            if store.addSite(match.domain) { input = "" }
         }
     }
 }
