@@ -23,43 +23,59 @@ struct BlockSections: View {
     @State private var query = ""
     @State private var confirming: SiteMatch?
     @State private var locked: String?
+    /// Lien entre app et site, qu'iOS ne fait pas seul : il ne dit pas quelles apps sont choisies.
+    @State private var appFor: SiteMatch?
+    @State private var askSites = false
 
     var body: some View {
         Section {
             ForEach(Array(store.selection.categoryTokens), id: \.self) { Label($0) }
             ForEach(Array(store.selection.applicationTokens), id: \.self) { Label($0) }
             ForEach(Array(store.selection.webDomainTokens), id: \.self) { Label($0) }
+            if let app = appFor {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("\(app.name) a aussi une app. Coche-la dans la liste d'iOS pour la bloquer aussi.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Choisir l'app") { draft = store.selection; picking = true }.buttonStyle(.borderless).bold()
+                        Spacer()
+                        Button("Plus tard") { Motion.run { appFor = nil } }.buttonStyle(.borderless)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .transition(Motion.rise)
+            }
+            if askSites, !siteChoices.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Bloque aussi leurs sites, sinon elles s'ouvrent dans un navigateur.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    chips(siteChoices, size: 22)
+                        .listRowInsets(EdgeInsets())
+                    Button("Terminé") { Motion.run { askSites = false } }.buttonStyle(.borderless).frame(minHeight: 44)
+                }
+                .transition(Motion.rise)
+            }
             Button { draft = store.selection; picking = true } label: { Label("Choisir des apps", systemImage: "plus.circle.fill") }
         } header: { Text("Apps").note() } footer: {
             Text("La liste vient d'iOS. \(AppInfo.name) ne sait pas quelles apps tu choisis.").note()
         }
         .rowGlass()
         .familyActivityPicker(isPresented: $picking, selection: $draft)
-        .onChange(of: picking) { _, open in if !open, draft != store.selection { store.save(draft) } }
+        .onChange(of: picking) { _, open in
+            guard !open else { return }
+            appFor = nil
+            guard draft != store.selection else { return }
+            let more = draft.applicationTokens.subtracting(store.selection.applicationTokens)
+            store.save(draft)
+            if !more.isEmpty { Motion.run { askSites = true } }
+        }
 
         Section {
             TextField("Site", text: $query, prompt: Text("YouTube, reddit.com…").foregroundStyle(.white.opacity(0.7)))
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.webSearch)
             if query.isEmpty, !suggestions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(suggestions) { s in
-                            Button { choose(s) } label: {
-                                HStack(spacing: 8) { SiteLogo(domain: s.domain, size: 22); Text(s.name) }.font(.subheadline.weight(.medium))
-                                    .padding(.horizontal, 14).frame(minHeight: 44)
-                                    .background(.white.opacity(0.14), in: Capsule())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Bloquer \(s.name)")
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                // Les suggestions s'effacent aux bords : on voit que ça continue.
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
-                                             .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                chips(suggestions, size: 22)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             }
             ForEach(SiteCatalog.search(query, limit: 5) { store.data.sites.contains($0) }) { match in
                 Button { choose(match) } label: {
@@ -114,6 +130,33 @@ struct BlockSections: View {
             .map { SiteMatch(name: $0.name, domain: $0.domain, guessed: false) }
     }
 
+    /// Sites des apps les plus courantes, pour suivre le choix d'apps.
+    private var siteChoices: [SiteMatch] {
+        Suggestions.sites.filter { AppSites.phoneApps.contains($0.domain) && !store.data.sites.contains($0.domain) }
+            .map { SiteMatch(name: $0.name, domain: $0.domain, guessed: false) }
+    }
+
+    private func chips(_ list: [SiteMatch], size: CGFloat) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(list) { s in
+                    Button { choose(s) } label: {
+                        HStack(spacing: 8) { SiteLogo(domain: s.domain, size: size); Text(s.name) }.font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 14).frame(minHeight: 44)
+                            .background(.white.opacity(0.14), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Bloquer \(s.name)")
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        // Les suggestions s'effacent aux bords : on voit que ça continue.
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                                     .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
+    }
+
     /// Pendant l'accueil, on peut encore retirer : rien à confirmer. Ensuite, un faux toucher coûterait une pause.
     private func choose(_ match: SiteMatch) {
         if store.data.canLoosen(.now) { add(match) } else { confirming = match }
@@ -121,7 +164,9 @@ struct BlockSections: View {
 
     private func add(_ match: SiteMatch) {
         Motion.run { store.addSite(match.domain); query = "" }
-        if store.data.sites.contains(match.domain) { Flash.shared.blocked(match.name) }
+        guard store.data.sites.contains(match.domain) else { return }
+        Flash.shared.blocked(match.name)
+        if AppSites.phoneApps.contains(match.domain), !askSites { Motion.run { appFor = match } }
     }
 
     private func remove(_ site: String) {

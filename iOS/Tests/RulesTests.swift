@@ -138,4 +138,14 @@ final class RulesTests: XCTestCase {
         for ok in ["ana@exemple.ca", " 514 555-0101 ", "+33 6 12 34 56 78"] { XCTAssertTrue(Contact.isReachable(ok), ok) }
         for bad in ["", "ana@", "ana@exemple", "555", "514 allo 5550101"] { XCTAssertFalse(Contact.isReachable(bad), bad) }
     }
+
+    func testUneAppEtSesSites() {
+        XCTAssertEqual(AppSites.domains(bundleID: "com.hnc.Discord", name: "Discord").first, "discord.com")
+        // App web de Safari : reconnue par son nom.
+        XCTAssertEqual(AppSites.domains(bundleID: "com.apple.Safari.WebApp.1234", name: "YouTube"), ["youtube.com"])
+        XCTAssertEqual(AppSites.domains(bundleID: "com.google.Chrome.app.abcd", name: "YouTube"), ["youtube.com"])
+        XCTAssertEqual(AppSites.domains(bundleID: "com.apple.Music", name: "Musique"), [])
+        XCTAssertEqual(AppSites.domains(bundleID: "com.exemple.notes", name: "Mes notes"), [])
+        for d in AppSites.phoneApps { XCTAssertEqual(SiteAddress.normalize(d), d) }
+    }
 }

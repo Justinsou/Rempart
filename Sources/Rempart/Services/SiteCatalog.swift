@@ -191,6 +191,12 @@ enum SiteCatalog {
     // MARK: Recherche
 
     /// Minuscules, sans accents, sans signes : « Crâve! » → « crave ».
+    /// Le site dont le nom est exactement celui-là (« YouTube » → youtube.com), sinon nil.
+    static func domain(named name: String) -> String? {
+        let key = simplify(name)
+        return key.isEmpty ? nil : entries.first { $0.key == key }?.domain
+    }
+
     static func simplify(_ text: String) -> String {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .init(identifier: "fr_CA"))
             .lowercased().filter { $0.isLetter || $0.isNumber }
@@ -301,6 +307,56 @@ enum SiteAddress {
         let regex = #"^([a-z0-9-]+\.)+[a-z]{2,}$"#
         return s.range(of: regex, options: .regularExpression) != nil ? s : nil
     }
+}
+
+/// Une app et ses sites : bloquer l'app bloque aussi ses sites, sinon on la rouvre dans un navigateur.
+/// Partagé avec l'app iPhone.
+enum AppSites {
+    /// Apps Mac connues, y compris les apps iPhone et iPad installées sur un Mac à puce Apple.
+    private static let byBundle: [String: [String]] = [
+        "com.hnc.Discord": ["discord.com", "discord.gg", "discordapp.com"],
+        "com.spotify.client": ["spotify.com"],
+        "com.valvesoftware.steam": ["steampowered.com", "steamcommunity.com"],
+        "com.epicgames.EpicGamesLauncher": ["epicgames.com"],
+        "com.roblox.RobloxPlayer": ["roblox.com"],
+        "com.amazon.aiv.AIVApp": ["primevideo.com"],
+        "com.facebook.archon": ["messenger.com", "facebook.com"],
+        "net.whatsapp.WhatsApp": ["whatsapp.com"],
+        "ru.keepcoder.Telegram": ["telegram.org"],
+        "org.telegram.desktop": ["telegram.org"],
+        "com.apple.TV": ["tv.apple.com"],
+        "com.google.ios.youtube": ["youtube.com"],
+        "com.burbn.instagram": ["instagram.com"],
+        "com.burbn.barcelona": ["threads.net"],
+        "com.zhiliaoapp.musically": ["tiktok.com"],
+        "com.facebook.Facebook": ["facebook.com"],
+        "com.atebits.Tweetie2": ["x.com", "twitter.com"],
+        "com.reddit.Reddit": ["reddit.com"],
+        "com.toyopagroup.picaboo": ["snapchat.com"],
+        "pinterest": ["pinterest.com"],
+        "com.linkedin.LinkedIn": ["linkedin.com"],
+    ]
+
+    /// Sites d'une app Mac : par son identifiant, sinon par son nom exact
+    /// (apps web créées avec Safari ou Chrome, qui portent le nom du site).
+    static func domains(bundleID: String, name: String) -> [String] {
+        if let known = byBundle[bundleID] { return known }
+        let apple = bundleID.hasPrefix("com.apple.") && !bundleID.hasPrefix("com.apple.Safari.WebApp.")
+        guard !apple, let d = SiteCatalog.domain(named: name) else { return [] }
+        return [d]
+    }
+
+    /// Sites qui ont aussi une app sur iPhone : iOS ne dit pas quelles apps sont choisies,
+    /// alors on propose de les cocher à la main.
+    static let phoneApps: Set<String> = [
+        "youtube.com", "instagram.com", "tiktok.com", "facebook.com", "x.com", "twitter.com", "reddit.com",
+        "snapchat.com", "pinterest.com", "threads.net", "discord.com", "linkedin.com", "netflix.com",
+        "twitch.tv", "disneyplus.com", "primevideo.com", "crave.ca", "ici.tou.tv", "noovo.ca", "max.com",
+        "crunchyroll.com", "spotify.com", "kick.com", "roblox.com", "chess.com", "amazon.com", "temu.com",
+        "shein.com", "aliexpress.com", "kijiji.ca", "tinder.com", "9gag.com", "bsky.app", "tumblr.com",
+        "bereal.com", "draftkings.com", "bet365.com", "espn.com", "rds.ca", "tvanouvelles.ca",
+        "journaldemontreal.com", "tvaplus.ca", "clubillico.com",
+    ]
 }
 
 /// Proposés avant même de chercher. Partagé avec l'app iPhone.

@@ -171,10 +171,30 @@ final class RulesStore: ObservableObject {
         return unlockEnd(for: "app:" + bundleID) == nil
     }
 
+    /// Sites liés à une app (youtube.com pour YouTube), hors ceux déjà dans la liste.
+    func linkedSites(_ app: BlockedApp) -> [String] {
+        AppSites.domains(bundleID: app.bundleID, name: app.name).filter { !isSiteListed($0) }
+    }
+
+    /// Chaque site à bloquer, avec les éléments dont la pause l'ouvre : le site lui-même,
+    /// et les apps qui l'utilisent. Une pause sur YouTube ouvre aussi youtube.com.
+    var siteRules: [(domain: String, keys: [String])] {
+        var rules = state.sites.map { (domain: $0.domain, keys: [$0.key]) }
+        for app in state.apps {
+            for d in AppSites.domains(bundleID: app.bundleID, name: app.name) {
+                if let i = rules.firstIndex(where: { $0.domain == d }) { rules[i].keys.append(app.key) }
+                else { rules.append((d, [app.key])) }
+            }
+        }
+        return rules
+    }
+
+    private func unlockEnd(forAny keys: [String]) -> Date? { keys.compactMap(unlockEnd(for:)).max() }
+
     func isSiteBlocked(host: String) -> String? {
         let h = host.lowercased()
-        for s in state.sites where h == s.domain || h.hasSuffix("." + s.domain) {
-            if unlockEnd(for: s.key) == nil { return s.domain }
+        for r in siteRules where h == r.domain || h.hasSuffix("." + r.domain) {
+            if unlockEnd(forAny: r.keys) == nil { return r.domain }
         }
         return nil
     }
@@ -230,11 +250,11 @@ final class RulesStore: ObservableObject {
     // MARK: Fichier hosts (lu par le service système)
     func syncHosts() {
         var lines: [String] = []
-        for s in state.sites {
-            if let end = unlockEnd(for: s.key) {
-                lines.append("\(s.domain) \(Int(end.timeIntervalSince1970))")
+        for r in siteRules {
+            if let end = unlockEnd(forAny: r.keys) {
+                lines.append("\(r.domain) \(Int(end.timeIntervalSince1970))")
             } else {
-                lines.append(s.domain)
+                lines.append(r.domain)
             }
         }
         let fm = FileManager.default

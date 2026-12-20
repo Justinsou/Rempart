@@ -26,7 +26,7 @@ final class WebBlocker {
 
     private func scan() {
         let store = RulesStore.shared
-        guard !store.sites.isEmpty else { return }
+        guard !store.siteRules.isEmpty else { return }
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         // Après un refus, nouvel essai toutes les 30 s : l'autorisation a pu être accordée.
         for b in browsers where running.contains(b.bundleID)

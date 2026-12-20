@@ -60,8 +60,10 @@ private struct BlockedAppRow: View {
 
     var body: some View {
         let path = InstalledApp.iconPath(bundleID: app.bundleID, stored: app.path)
+        let linked = store.linkedSites(app)
         ListRow(title: app.name,
-                subtitle: store.unlockEnd(for: app.key).map { "En pause jusqu'à \(Fmt.time($0))" }) {
+                subtitle: store.unlockEnd(for: app.key).map { "En pause jusqu'à \(Fmt.time($0))" }
+                    ?? (linked.isEmpty ? nil : "Bloque aussi \(linked.joined(separator: ", "))")) {
             AppIcon(path: path, size: 28)
         } trailing: {
             RuleButton(key: app.key, name: app.name, listed: true,
