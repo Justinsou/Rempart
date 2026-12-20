@@ -44,7 +44,7 @@ final class ApprovalService: ObservableObject {
     func checkNow(_ r: ApprovalRequest) -> String {
         let store = RulesStore.shared
         guard canReadMessages() else {
-            return "Bokeh ne peut pas lire Messages. Ajoute-le dans Accès complet au disque, puis relance l'app."
+            return "Immerseal ne peut pas lire Messages. Ajoute-le dans Accès complet au disque, puis relance l'app."
         }
         guard let decision = findDecision(for: r) else {
             return "Pas encore de réponse (OUI / OUI15 / NON) reçue de \(r.contactName)."
@@ -91,7 +91,7 @@ final class ApprovalService: ObservableObject {
         let why = message.trimmingCharacters(in: .whitespacesAndNewlines)
         let reason = why.isEmpty ? "" : "\nSa raison : « \(why) »\n"
         return """
-        Salut ! C'est Bokeh, l'app qui aide \(first) à limiter son temps d'écran.
+        Salut ! C'est Immerseal, l'app qui aide \(first) à limiter son temps d'écran.
         \(first) te demande de débloquer \(names) pendant \(format(minutes)).
         \(reason)
         \(reply)
@@ -125,8 +125,8 @@ final class ApprovalService: ObservableObject {
     func sendTest(to contact: TrustedContact) -> SendResult {
         let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
         return sendMessage(to: contact.handle, text: """
-        Bokeh — test
-        \(who) t'a ajouté comme proche de confiance dans Bokeh, une app qui limite son temps d'écran.
+        Immerseal — test
+        \(who) t'a ajouté comme proche de confiance dans Immerseal, une app qui limite son temps d'écran.
         Tu recevras ici ses demandes de déblocage. Réponds simplement OUI ou NON : tu peux toujours dire NON.
         """)
     }

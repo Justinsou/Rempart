@@ -1,0 +1,636 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = "1";
+	"classes" = {
+	};
+	"objectVersion" = "77";
+	"objects" = {
+		"F0157BD6F0744EB74C011EE6" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "App";
+			"sourceTree" = "<group>";
+		};
+		"5C733D1C358B5662A4643846" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "Core";
+			"sourceTree" = "<group>";
+		};
+		"E49A5865BDDF3D71965D9101" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "Shared";
+			"sourceTree" = "<group>";
+		};
+		"7FB1F843FD91055B85F190BB" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "ShieldConfiguration";
+			"sourceTree" = "<group>";
+		};
+		"DA14F7F89ECABE9FB28A0CB4" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "ShieldAction";
+			"sourceTree" = "<group>";
+		};
+		"2D2D55E2722B3E7ADE2DEA72" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "DeviceActivityMonitor";
+			"sourceTree" = "<group>";
+		};
+		"7A31D27178363D0DFEA3293A" = {
+			"isa" = "PBXFileSystemSynchronizedRootGroup";
+			"path" = "Tests";
+			"sourceTree" = "<group>";
+		};
+		"51AAF9DBCF1C573B12B329A5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "NimbusArt.swift";
+			"path" = "../Sources/Rempart/Mascot/NimbusArt.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"D077F244DEF8A70E5EA758BD" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "SiteCatalog.swift";
+			"path" = "../Sources/Rempart/Services/SiteCatalog.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"831C4BAA8A44083A6434B892" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.xcconfig";
+			"name" = "Nom.xcconfig";
+			"path" = "Config/Nom.xcconfig";
+			"sourceTree" = "<group>";
+		};
+		"4EE4C877987AA43BF6CDACBC" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"includeInIndex" = "0";
+			"path" = "Rempart.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"D5C8AC1533EB44F269D489DA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "51AAF9DBCF1C573B12B329A5";
+		};
+		"F4F9E8EE51B74F4426BCFB0A" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D077F244DEF8A70E5EA758BD";
+		};
+		"4C17E318A451D8990A5C266E" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("D5C8AC1533EB44F269D489DA", "F4F9E8EE51B74F4426BCFB0A");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"C9CC5554864EEFDF7D223ECC" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"41ABB628DA9AFDAC3B02A641" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"59848B4EAE5BF50293878FA7" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "0A41294A70A880854552757E";
+			"settings" = {
+				"ATTRIBUTES" = ("RemoveHeadersOnCopy");
+			};
+		};
+		"7D419CEF43CF9033FC7289A9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "7650F6030F317FBEBD8CA439";
+			"settings" = {
+				"ATTRIBUTES" = ("RemoveHeadersOnCopy");
+			};
+		};
+		"68C5AD8FE7D1C7079F522781" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "797EC9C7ECD2D551FB5927F4";
+			"settings" = {
+				"ATTRIBUTES" = ("RemoveHeadersOnCopy");
+			};
+		};
+		"6832523667D5D9966AD291E5" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"dstPath" = "";
+			"dstSubfolderSpec" = "13";
+			"name" = "Embed Foundation Extensions";
+			"runOnlyForDeploymentPostprocessing" = "0";
+			"files" = ("59848B4EAE5BF50293878FA7", "7D419CEF43CF9033FC7289A9", "68C5AD8FE7D1C7079F522781");
+		};
+		"EE70ECEE5FF05533112AD134" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "46F86FAA6BBF9AC94A7E4595";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "18AE90A59B39C3BA6472BD65";
+			"remoteInfo" = "ShieldConfiguration";
+		};
+		"1A60F5394192B2C69FCFC023" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "18AE90A59B39C3BA6472BD65";
+			"targetProxy" = "EE70ECEE5FF05533112AD134";
+		};
+		"B840D8F98672B6E8DFA9845A" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "46F86FAA6BBF9AC94A7E4595";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "C7E2E3E2C55EC60BD2461862";
+			"remoteInfo" = "ShieldAction";
+		};
+		"743800207FB18FA33097F06E" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "C7E2E3E2C55EC60BD2461862";
+			"targetProxy" = "B840D8F98672B6E8DFA9845A";
+		};
+		"8F432FD6AA46AE75CD938C16" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "46F86FAA6BBF9AC94A7E4595";
+			"proxyType" = "1";
+			"remoteGlobalIDString" = "D0D6D9847133E6932E39C7E9";
+			"remoteInfo" = "DeviceActivityMonitor";
+		};
+		"8A4092DF25DD0F08ED14FCE3" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "D0D6D9847133E6932E39C7E9";
+			"targetProxy" = "8F432FD6AA46AE75CD938C16";
+		};
+		"60CEB3DD21D32A2740DB6CFD" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app";
+				"INFOPLIST_FILE" = "Config/App.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks");
+			};
+		};
+		"D5638C1411B87B57F2085F94" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app";
+				"INFOPLIST_FILE" = "Config/App.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks");
+			};
+		};
+		"81B727F88C14770BF0AE846C" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("60CEB3DD21D32A2740DB6CFD", "D5638C1411B87B57F2085F94");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"01D96843DC9FB2C61991B977" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "Rempart";
+			"productName" = "Rempart";
+			"productType" = "com.apple.product-type.application";
+			"productReference" = "4EE4C877987AA43BF6CDACBC";
+			"buildPhases" = ("4C17E318A451D8990A5C266E", "C9CC5554864EEFDF7D223ECC", "41ABB628DA9AFDAC3B02A641", "6832523667D5D9966AD291E5");
+			"buildRules" = ();
+			"dependencies" = ("1A60F5394192B2C69FCFC023", "743800207FB18FA33097F06E", "8A4092DF25DD0F08ED14FCE3");
+			"fileSystemSynchronizedGroups" = ("F0157BD6F0744EB74C011EE6", "5C733D1C358B5662A4643846", "E49A5865BDDF3D71965D9101");
+			"buildConfigurationList" = "81B727F88C14770BF0AE846C";
+		};
+		"0A41294A70A880854552757E" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = "0";
+			"path" = "ShieldConfiguration.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"1B52E507A621926B33E507B1" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "51AAF9DBCF1C573B12B329A5";
+		};
+		"BF1F8B56A1BCDB64875B7D3F" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("1B52E507A621926B33E507B1");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"FF5D311CAFD4C1F2806191B9" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"4BC4069AD965AC436217101F" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"6E8F25611178E915A1020785" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.ShieldConfiguration";
+				"PRODUCT_MODULE_NAME" = "RempartShieldConfiguration";
+				"INFOPLIST_FILE" = "Config/ShieldConfiguration.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"286F5D37F6E2923FBF21FBC8" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.ShieldConfiguration";
+				"PRODUCT_MODULE_NAME" = "RempartShieldConfiguration";
+				"INFOPLIST_FILE" = "Config/ShieldConfiguration.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"87E78529FDBD4D58577ED0F3" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("6E8F25611178E915A1020785", "286F5D37F6E2923FBF21FBC8");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"18AE90A59B39C3BA6472BD65" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "ShieldConfiguration";
+			"productName" = "ShieldConfiguration";
+			"productType" = "com.apple.product-type.app-extension";
+			"productReference" = "0A41294A70A880854552757E";
+			"buildPhases" = ("BF1F8B56A1BCDB64875B7D3F", "FF5D311CAFD4C1F2806191B9", "4BC4069AD965AC436217101F");
+			"buildRules" = ();
+			"dependencies" = ();
+			"fileSystemSynchronizedGroups" = ("7FB1F843FD91055B85F190BB", "5C733D1C358B5662A4643846", "E49A5865BDDF3D71965D9101");
+			"buildConfigurationList" = "87E78529FDBD4D58577ED0F3";
+		};
+		"7650F6030F317FBEBD8CA439" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = "0";
+			"path" = "ShieldAction.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"A6F8DA194CFEC9E239A67C07" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "51AAF9DBCF1C573B12B329A5";
+		};
+		"4CB30C5F88A351DF7C5010BF" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("A6F8DA194CFEC9E239A67C07");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"4CA03753CE53AA5088B307BB" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"5B6120D2E14C89D3D9231F2B" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"59E4F3DBC5FEC9B0FB13094C" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.ShieldAction";
+				"PRODUCT_MODULE_NAME" = "RempartShieldAction";
+				"INFOPLIST_FILE" = "Config/ShieldAction.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"AB1F3A23BEA3D500AF35E584" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.ShieldAction";
+				"PRODUCT_MODULE_NAME" = "RempartShieldAction";
+				"INFOPLIST_FILE" = "Config/ShieldAction.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"261AD736BEB05C36D11BEC9C" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("59E4F3DBC5FEC9B0FB13094C", "AB1F3A23BEA3D500AF35E584");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"C7E2E3E2C55EC60BD2461862" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "ShieldAction";
+			"productName" = "ShieldAction";
+			"productType" = "com.apple.product-type.app-extension";
+			"productReference" = "7650F6030F317FBEBD8CA439";
+			"buildPhases" = ("4CB30C5F88A351DF7C5010BF", "4CA03753CE53AA5088B307BB", "5B6120D2E14C89D3D9231F2B");
+			"buildRules" = ();
+			"dependencies" = ();
+			"fileSystemSynchronizedGroups" = ("DA14F7F89ECABE9FB28A0CB4", "5C733D1C358B5662A4643846", "E49A5865BDDF3D71965D9101");
+			"buildConfigurationList" = "261AD736BEB05C36D11BEC9C";
+		};
+		"797EC9C7ECD2D551FB5927F4" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = "0";
+			"path" = "DeviceActivityMonitor.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"8D9DB299D68493C539F722C9" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "51AAF9DBCF1C573B12B329A5";
+		};
+		"32F3E13FA1079478187A1FBD" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("8D9DB299D68493C539F722C9");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"1B487C06136700BB35BD09DC" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"F9D0FFCEBF047FA71C06C0AE" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"17B5AD87314DC637031ED597" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.DeviceActivityMonitor";
+				"PRODUCT_MODULE_NAME" = "RempartDeviceActivityMonitor";
+				"INFOPLIST_FILE" = "Config/DeviceActivityMonitor.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"A557DDF052DBC58C8BB6833B" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.DeviceActivityMonitor";
+				"PRODUCT_MODULE_NAME" = "RempartDeviceActivityMonitor";
+				"INFOPLIST_FILE" = "Config/DeviceActivityMonitor.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Config/Rempart.entitlements";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"LD_RUNPATH_SEARCH_PATHS" = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+			};
+		};
+		"D604171D828AEF6D3BC70632" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("17B5AD87314DC637031ED597", "A557DDF052DBC58C8BB6833B");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"D0D6D9847133E6932E39C7E9" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "DeviceActivityMonitor";
+			"productName" = "DeviceActivityMonitor";
+			"productType" = "com.apple.product-type.app-extension";
+			"productReference" = "797EC9C7ECD2D551FB5927F4";
+			"buildPhases" = ("32F3E13FA1079478187A1FBD", "1B487C06136700BB35BD09DC", "F9D0FFCEBF047FA71C06C0AE");
+			"buildRules" = ();
+			"dependencies" = ();
+			"fileSystemSynchronizedGroups" = ("2D2D55E2722B3E7ADE2DEA72", "5C733D1C358B5662A4643846", "E49A5865BDDF3D71965D9101");
+			"buildConfigurationList" = "D604171D828AEF6D3BC70632";
+		};
+		"4FA62EDE30D267415316EC88" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.cfbundle";
+			"includeInIndex" = "0";
+			"path" = "RempartTests.xctest";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"81FFE3D90154050ED446BE09" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "D077F244DEF8A70E5EA758BD";
+		};
+		"793415F0B1BEC03F75AD3574" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ("81FFE3D90154050ED446BE09");
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"698A25C7B2C44799FC2F9FC9" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"BEF4E6B2A2C7BF27B269ACC8" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = ();
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"123EB62B62354ED0BB69D258" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.tests";
+			};
+		};
+		"DADCC9234A9DC07F9D4C0AC8" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"CODE_SIGN_STYLE" = "Automatic";
+				"DEVELOPMENT_TEAM" = "4XXUM95BWH";
+				"SWIFT_VERSION" = "5.0";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"MARKETING_VERSION" = "1.0";
+				"CURRENT_PROJECT_VERSION" = "1";
+				"GENERATE_INFOPLIST_FILE" = "YES";
+				"PRODUCT_NAME" = "$(TARGET_NAME)";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.rempart.app.tests";
+			};
+		};
+		"1FC200621374C7C6EDCBD557" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("123EB62B62354ED0BB69D258", "DADCC9234A9DC07F9D4C0AC8");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"034B5352FBECB45B969E437B" = {
+			"isa" = "PBXNativeTarget";
+			"name" = "RempartTests";
+			"productName" = "RempartTests";
+			"productType" = "com.apple.product-type.bundle.unit-test";
+			"productReference" = "4FA62EDE30D267415316EC88";
+			"buildPhases" = ("793415F0B1BEC03F75AD3574", "698A25C7B2C44799FC2F9FC9", "BEF4E6B2A2C7BF27B269ACC8");
+			"buildRules" = ();
+			"dependencies" = ();
+			"fileSystemSynchronizedGroups" = ("7A31D27178363D0DFEA3293A", "5C733D1C358B5662A4643846");
+			"buildConfigurationList" = "1FC200621374C7C6EDCBD557";
+		};
+		"86024CAD1E83101D97359D73" = {
+			"isa" = "PBXGroup";
+			"children" = ("4EE4C877987AA43BF6CDACBC", "0A41294A70A880854552757E", "7650F6030F317FBEBD8CA439", "797EC9C7ECD2D551FB5927F4", "4FA62EDE30D267415316EC88");
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"140C1F12FEEB2C52DFBEB2DA" = {
+			"isa" = "PBXGroup";
+			"children" = ("51AAF9DBCF1C573B12B329A5", "D077F244DEF8A70E5EA758BD");
+			"name" = "Partagé avec le Mac";
+			"sourceTree" = "<group>";
+		};
+		"FAD58DE7366495DB4650CFEF" = {
+			"isa" = "PBXGroup";
+			"children" = ("831C4BAA8A44083A6434B892", "F0157BD6F0744EB74C011EE6", "5C733D1C358B5662A4643846", "E49A5865BDDF3D71965D9101", "7FB1F843FD91055B85F190BB", "DA14F7F89ECABE9FB28A0CB4", "2D2D55E2722B3E7ADE2DEA72", "7A31D27178363D0DFEA3293A", "140C1F12FEEB2C52DFBEB2DA", "86024CAD1E83101D97359D73");
+			"sourceTree" = "<group>";
+		};
+		"FA9139DD8B03E3F922556BF8" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"ENABLE_TESTABILITY" = "YES";
+			};
+			"baseConfigurationReference" = "831C4BAA8A44083A6434B892";
+		};
+		"FFE2104CCFAB79205AC64460" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "17.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"ENABLE_USER_SCRIPT_SANDBOXING" = "YES";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"VALIDATE_PRODUCT" = "YES";
+			};
+			"baseConfigurationReference" = "831C4BAA8A44083A6434B892";
+		};
+		"9873F885523C5B8D7C91F5AE" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = ("FA9139DD8B03E3F922556BF8", "FFE2104CCFAB79205AC64460");
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"46F86FAA6BBF9AC94A7E4595" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"BuildIndependentTargetsInParallel" = "1";
+				"LastUpgradeCheck" = "2720";
+			};
+			"buildConfigurationList" = "9873F885523C5B8D7C91F5AE";
+			"compatibilityVersion" = "Xcode 16.0";
+			"developmentRegion" = "fr";
+			"hasScannedForEncodings" = "0";
+			"knownRegions" = ("fr", "Base");
+			"mainGroup" = "FAD58DE7366495DB4650CFEF";
+			"preferredProjectObjectVersion" = "77";
+			"productRefGroup" = "86024CAD1E83101D97359D73";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = ("01D96843DC9FB2C61991B977", "18AE90A59B39C3BA6472BD65", "C7E2E3E2C55EC60BD2461862", "D0D6D9847133E6932E39C7E9", "034B5352FBECB45B969E437B");
+		};
+	};
+	"rootObject" = "46F86FAA6BBF9AC94A7E4595";
+}

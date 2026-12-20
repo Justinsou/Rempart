@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Empêche le X de quitter : la fenêtre se cache, Bokeh reste actif.
+/// Empêche le X de quitter : la fenêtre se cache, Immerseal reste actif.
 @MainActor
 final class WindowKeepAlive: NSObject, NSWindowDelegate {
     static let shared = WindowKeepAlive()
@@ -15,7 +15,7 @@ final class WindowKeepAlive: NSObject, NSWindowDelegate {
         // Sans barre de titre visible, le fond doit permettre de déplacer la fenêtre.
         window.isMovableByWindowBackground = true
         // Le bouton rouge cache seulement — pas de Cmd+W destructeur.
-        window.standardWindowButton(.closeButton)?.toolTip = "Masquer Bokeh (reste actif)"
+        window.standardWindowButton(.closeButton)?.toolTip = "Masquer Immerseal (reste actif)"
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -38,7 +38,7 @@ struct KeepAliveWindow: NSViewRepresentable {
     }
 }
 
-/// Quitter Bokeh demande une confirmation + 30 secondes d'attente.
+/// Quitter Immerseal demande une confirmation + 30 secondes d'attente.
 @MainActor
 final class QuitGuard: ObservableObject {
     static let shared = QuitGuard()
@@ -107,10 +107,10 @@ struct QuitConfirmSheet: View {
     var body: some View {
         VStack(spacing: 14) {
             Nimbus(mood: .broken, size: 100)
-            Text("Quitter Bokeh ?").font(.title2.bold())
+            Text("Quitter Immerseal ?").font(.title2.bold())
             Text(HostsHelperInstaller.isInstalled
                  ? "La protection permanente continuera de bloquer apps et sites, mais tu perdras la redirection dans le navigateur et les demandes de pause."
-                 : "Sans Bokeh, tes apps et sites ne seront plus bloqués.")
+                 : "Sans Immerseal, tes apps et sites ne seront plus bloqués.")
                 .multilineTextAlignment(.center)
                 .faded()
                 .fixedSize(horizontal: false, vertical: true)

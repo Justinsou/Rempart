@@ -1,0 +1,3 @@
+// Le nom affiché partout : sous l'icône, dans l'app et sur l'écran de blocage.
+// Pour renommer l'app iPhone, changer seulement cette ligne. Les identifiants com.rempart.app ne bougent pas.
+APP_DISPLAY_NAME = Immerseal

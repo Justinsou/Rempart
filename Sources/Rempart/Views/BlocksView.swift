@@ -108,6 +108,7 @@ struct AddSheet: View {
     @State private var kind = Kind.apps
     @State private var apps: [InstalledApp] = []
     @State private var query = ""
+    @State private var siteInput = ""
     @State private var loading = true
     enum Kind { case apps, sites }
 
@@ -145,10 +146,12 @@ struct AddSheet: View {
                         }
                     }
                 } else {
-                    AddSiteField()
-                    Text("Suggestions").font(.caption).faded().frame(maxWidth: .infinity, alignment: .leading)
-                    SuggestionChips(showListed: false)
-                    Spacer()
+                    AddSiteField(input: $siteInput)
+                    if siteInput.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Text("Suggestions").font(.caption).faded().frame(maxWidth: .infinity, alignment: .leading)
+                        ScrollView { SuggestionChips(showListed: false).padding(.bottom, 8) }
+                    }
+                    Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
@@ -156,7 +159,7 @@ struct AddSheet: View {
         .modifier(BlockConfirmAlert(active: true))
         .task {
             // Les suggestions sont une liste fixe : les demander ne dit rien de toi.
-            await SiteIcons.shared.prefetch(Suggestions.sites.map(\.domain))
+            SiteIcons.shared.request(Suggestions.sites.map(\.domain))
         }
         .task {
             apps = await Task.detached(priority: .userInitiated) { InstalledApp.scan() }.value
@@ -167,7 +170,7 @@ struct AddSheet: View {
 
 struct AddSiteField: View {
     @EnvironmentObject var store: RulesStore
-    @State private var input = ""
+    @Binding var input: String
     @State private var error: String?
 
     private var results: [SiteMatch] {
@@ -217,8 +220,11 @@ struct AddSiteField: View {
                         }
                     }
                     .task(id: input) {
-                        // Seuls les sites du catalogue demandent un logo ; une adresse devinée n'en demande pas.
-                        await SiteIcons.shared.prefetch(found.filter { !$0.guessed }.map(\.domain))
+                        // On attend la fin de la frappe : un logo n'est demandé que pour ce qui reste affiché.
+                        // Une adresse devinée n'en demande jamais.
+                        try? await Task.sleep(for: .milliseconds(350))
+                        guard !Task.isCancelled else { return }
+                        SiteIcons.shared.request(found.filter { !$0.guessed }.map(\.domain))
                     }
                 }
             }

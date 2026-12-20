@@ -1,6 +1,6 @@
 import AppKit
 
-/// Vérifie la chaîne dont dépend la promesse de Bokeh. Ne déclenche aucune demande d'autorisation :
+/// Vérifie la chaîne dont dépend la promesse d'Immerseal. Ne déclenche aucune demande d'autorisation :
 /// pour l'automatisation, on se fie au résultat des vrais envois et redirections.
 @MainActor
 final class SystemHealth: ObservableObject {
@@ -31,9 +31,9 @@ final class SystemHealth: ObservableObject {
         let outdated = HostsHelperInstaller.needsInstallOrUpdate
         list.append(Check(
             id: "helper", title: "Protection permanente",
-            detail: !outdated ? "Le blocage tient même si Bokeh est quitté."
+            detail: !outdated ? "Le blocage tient même si Immerseal est quitté."
                 : HostsHelperInstaller.isInstalled ? "Une mise à jour du service système est disponible."
-                : "Sans elle, les apps bloquées s'ouvrent quand Bokeh est fermé.",
+                : "Sans elle, les apps bloquées s'ouvrent quand Immerseal est fermé.",
             state: outdated ? .problem : .ok, fix: outdated ? .installHelper : nil,
             critical: !HostsHelperInstaller.isInstalled))
 
@@ -56,8 +56,8 @@ final class SystemHealth: ObservableObject {
         let canRead = ApprovalService.shared.canReadMessages()
         list.append(Check(
             id: "read", title: "Lecture des réponses",
-            detail: canRead ? "Bokeh peut trouver les OUI et NON dans Messages."
-                : "Ajoute Bokeh à l'accès complet au disque, puis relance-le.",
+            detail: canRead ? "Immerseal peut trouver les OUI et NON dans Messages."
+                : "Ajoute Immerseal à l'accès complet au disque, puis relance-le.",
             state: canRead ? .ok : .problem, fix: canRead ? nil : .fullDiskAccess,
             critical: true))
 
@@ -65,7 +65,7 @@ final class SystemHealth: ObservableObject {
         list.append(Check(
             id: "send", title: "Envoi par Messages",
             detail: send == true ? "Le dernier envoi a réussi."
-                : send == false ? "Autorise Bokeh à contrôler Messages, puis envoie un test."
+                : send == false ? "Autorise Immerseal à contrôler Messages, puis envoie un test."
                 : "Pas encore vérifié : envoie un test depuis Proches.",
             state: send == true ? .ok : send == false ? .problem : .unknown,
             fix: send == false ? .automation : nil, critical: true))
@@ -85,7 +85,7 @@ final class SystemHealth: ObservableObject {
         let login = LoginItem.isEnabled
         list.append(Check(
             id: "login", title: "Ouverture au démarrage",
-            detail: login ? "Bokeh se lance avec ton Mac." : "Bokeh ne se lance pas tout seul.",
+            detail: login ? "Immerseal se lance avec ton Mac." : "Immerseal ne se lance pas tout seul.",
             state: login ? .ok : .problem, fix: login ? nil : .loginItem))
 
         checks = list

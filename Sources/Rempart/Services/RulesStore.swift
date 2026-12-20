@@ -151,15 +151,7 @@ final class RulesStore: ObservableObject {
         return true
     }
 
-    static func normalize(_ raw: String) -> String? {
-        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if let u = URLComponents(string: s), let h = u.host { s = h }
-        s = s.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
-        if let slash = s.firstIndex(of: "/") { s = String(s[..<slash]) }
-        if s.hasPrefix("www.") { s = String(s.dropFirst(4)) }
-        let regex = #"^([a-z0-9-]+\.)+[a-z]{2,}$"#
-        return s.range(of: regex, options: .regularExpression) != nil ? s : nil
-    }
+    static func normalize(_ raw: String) -> String? { SiteAddress.normalize(raw) }
 
     // MARK: Déblocages
     func unlockEnd(for key: String) -> Date? {
@@ -251,7 +243,7 @@ final class RulesStore: ObservableObject {
         try? (lines.joined(separator: "\n") + "\n").write(toFile: Self.hostsRulesPath, atomically: true, encoding: .utf8)
         try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: Self.hostsRulesPath)
 
-        // Règles d'apps : le service système ferme ces apps même si Bokeh est quitté.
+        // Règles d'apps : le service système ferme ces apps même si Immerseal est quitté.
         // Format : "<fin_du_déblocage_epoch ou 0>|<chemin de l'app>"
         var appLines: [String] = []
         for a in state.apps {

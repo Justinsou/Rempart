@@ -7,6 +7,7 @@ struct OnboardingView: View {
     @State private var daemon = HostsHelperInstaller.isInstalled
     @State private var login = LoginItem.isEnabled
     @State private var testNote: String?
+    @State private var siteInput = ""
     @State private var myEmail = ""
     @State private var myPhone = ""
 
@@ -15,7 +16,7 @@ struct OnboardingView: View {
 
         var title: String {
             switch self {
-            case .welcome: "Bienvenue dans Bokeh"
+            case .welcome: "Bienvenue dans Immerseal"
             case .apps: "Quelles apps bloquer ?"
             case .sites: "Quels sites bloquer ?"
             case .profile: "Tes coordonnées"
@@ -131,7 +132,7 @@ struct OnboardingView: View {
             .overlay { if apps.isEmpty { ProgressView() } }
         case .sites:
             Form {
-                Section { AddSiteField() }
+                Section { AddSiteField(input: $siteInput) }
                 Section("Suggestions") { SuggestionChips(showListed: true) }
                 if !store.sites.isEmpty {
                     Section("Choisis") { ForEach(store.sites) { SiteRow(site: $0) } }
@@ -169,7 +170,7 @@ struct OnboardingView: View {
                                     testNote = switch ApprovalService.shared.sendTest(to: c) {
                                     case .sent: "Message test envoyé à \(c.name)."
                                     case .draft: "Brouillon ouvert dans Messages : envoie-le."
-                                    default: "Pas parti : autorise Bokeh à contrôler Messages."
+                                    default: "Pas parti : autorise Immerseal à contrôler Messages."
                                     }
                                 }
                             }
@@ -192,10 +193,10 @@ struct OnboardingView: View {
         case .permissions:
             Form {
                 Section {
-                    Toggle("Lancer Bokeh au démarrage du Mac", isOn: $login)
+                    Toggle("Lancer Immerseal au démarrage du Mac", isOn: $login)
                         .onChange(of: login) { LoginItem.set(login) }
                     ListRow(title: "Protection permanente",
-                            subtitle: "Bloque même si Bokeh est quitté. Mot de passe administrateur requis.") {
+                            subtitle: "Bloque même si Immerseal est quitté. Mot de passe administrateur requis.") {
                         SymbolTile(symbol: "lock.shield.fill", color: .indigo)
                     } trailing: {
                         if daemon {
@@ -205,7 +206,7 @@ struct OnboardingView: View {
                                 .buttonStyle(GlassPill(small: true))
                         }
                     }
-                    ListRow(title: "Lire les réponses", subtitle: "Accès complet au disque, puis relance Bokeh.") {
+                    ListRow(title: "Lire les réponses", subtitle: "Accès complet au disque, puis relance Immerseal.") {
                         SymbolTile(symbol: "internaldrive.fill", color: .gray)
                     } trailing: {
                         Button("Ouvrir Réglages…") { SystemHealth.openPrivacy("Privacy_AllFiles") }

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Compile Bokeh, crée Bokeh.app, signe localement et installe dans /Applications.
+# Compile Immerseal, crée Immerseal.app, signe localement et installe dans /Applications.
 # Noms internes conservés pour ne rien casser : identifiant com.rempart.app, exécutable « Rempart »,
 # données dans Application Support/Rempart et /Users/Shared/Rempart, service système com.rempart.hosts.
 # Usage : scripts/build-app.sh [--no-install]
 set -e
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-APP="$ROOT/build/Bokeh.app"
+APP="$ROOT/build/Immerseal.app"
 
 # Les Command Line Tools 27 n'incluent pas le module SwiftUIMacros : avec le SDK macOS 27,
 # « @State » ne compile pas sans Xcode. Le SDK 26 compile et donne le style Liquid Glass.
@@ -49,8 +49,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Bokeh</string>
-    <key>CFBundleDisplayName</key><string>Bokeh</string>
+    <key>CFBundleName</key><string>Immerseal</string>
+    <key>CFBundleDisplayName</key><string>Immerseal</string>
     <key>CFBundleIdentifier</key><string>com.rempart.app</string>
     <key>CFBundleExecutable</key><string>Rempart</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -63,7 +63,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Bokeh lit et redirige les onglets de ton navigateur, et envoie / lit des messages pour les demandes de déblocage à tes proches.</string>
+    <string>Immerseal lit et redirige les onglets de ton navigateur, et envoie / lit des messages pour les demandes de déblocage à tes proches.</string>
 </dict>
 </plist>
 EOF
@@ -78,9 +78,9 @@ codesign --force --options runtime --entitlements scripts/Rempart.entitlements -
 if [ "$1" != "--no-install" ]; then
   echo "→ Installation dans /Applications…"
   pkill -x Rempart 2>/dev/null || true
-  rm -rf /Applications/Rempart.app /Applications/Bokeh.app   # l'ancien nom aussi : un seul exemplaire de l'app
-  cp -R "$APP" /Applications/Bokeh.app
-  touch /Applications/Bokeh.app   # le Finder et le Dock relisent alors l'icône
-  echo "Installé : /Applications/Bokeh.app"
+  rm -rf /Applications/Rempart.app /Applications/Bokeh.app /Applications/Immerseal.app   # les anciens noms aussi : un seul exemplaire de l'app
+  cp -R "$APP" /Applications/Immerseal.app
+  touch /Applications/Immerseal.app   # le Finder et le Dock relisent alors l'icône
+  echo "Installé : /Applications/Immerseal.app"
 fi
 echo "Terminé."

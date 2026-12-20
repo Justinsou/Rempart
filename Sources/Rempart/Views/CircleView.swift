@@ -40,7 +40,7 @@ struct CircleView: View {
                     .padding(.top, 6)
                     .popover(isPresented: $showHelp, arrowEdge: .bottom) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Label("Bokeh envoie ta demande à ton proche.", systemImage: "1.circle")
+                            Label("Immerseal envoie ta demande à ton proche.", systemImage: "1.circle")
                             Label("Ton proche répond OUI, OUI15 (15 min) ou NON.", systemImage: "2.circle")
                             Label("La pause démarre. Sans réponse en 30 min, la demande expire.", systemImage: "3.circle")
                         }
@@ -98,7 +98,7 @@ struct CircleView: View {
         switch ApprovalService.shared.sendTest(to: c) {
         case .sent: feedback[c.id] = "Message test envoyé."
         case .draft: feedback[c.id] = "Brouillon ouvert dans Messages : envoie-le."
-        default: feedback[c.id] = "Pas parti : autorise Bokeh à contrôler Messages."
+        default: feedback[c.id] = "Pas parti : autorise Immerseal à contrôler Messages."
         }
     }
 }
@@ -127,7 +127,7 @@ struct ProfileSheet: View {
     }
 }
 
-/// Mes coordonnées : Bokeh refuse qu'elles servent de proche.
+/// Mes coordonnées : Immerseal refuse qu'elles servent de proche.
 struct ProfileSection: View {
     @EnvironmentObject var store: RulesStore
     @State private var input = ""

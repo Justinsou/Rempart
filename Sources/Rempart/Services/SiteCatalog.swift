@@ -222,7 +222,7 @@ enum SiteCatalog {
         }
 
         // Une adresse complète tapée à la main passe en premier.
-        if let typed = RulesStore.normalize(trimmed) {
+        if let typed = SiteAddress.normalize(trimmed) {
             add(SiteMatch(name: typed, domain: typed, guessed: !entries.contains { $0.domain == typed }))
         }
         // Peu d'adresses devinées quand on connaît déjà le site, plus quand on ne le connaît pas.
@@ -287,5 +287,18 @@ enum SiteCatalog {
             previous = current
         }
         return previous[b.count]
+    }
+}
+
+/// Adresse saisie → domaine seul, ou nil. Partagé avec l'app iPhone.
+enum SiteAddress {
+    static func normalize(_ raw: String) -> String? {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let u = URLComponents(string: s), let h = u.host { s = h }
+        s = s.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
+        if let slash = s.firstIndex(of: "/") { s = String(s[..<slash]) }
+        if s.hasPrefix("www.") { s = String(s.dropFirst(4)) }
+        let regex = #"^([a-z0-9-]+\.)+[a-z]{2,}$"#
+        return s.range(of: regex, options: .regularExpression) != nil ? s : nil
     }
 }

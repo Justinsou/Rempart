@@ -92,6 +92,13 @@ final class SiteIcons: ObservableObject {
         for domain in domains { await fetch(domain) }
     }
 
+    /// Demande des logos sans dépendre de la vue qui les affiche : fermer ou retaper ne l'interrompt pas.
+    func request(_ domains: [String]) {
+        let wanted = domains.filter { valid($0) && image(for: $0) == nil }
+        guard !wanted.isEmpty else { return }
+        Task { await prefetch(wanted) }
+    }
+
     /// Enregistre un logo s'il est bien une image exploitable. Retourne false sinon.
     @discardableResult
     func ingest(_ data: Data, for domain: String) -> Bool {

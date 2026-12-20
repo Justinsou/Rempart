@@ -78,7 +78,7 @@ struct RempartApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("Bokeh", id: "main") {
+        Window("Immerseal", id: "main") {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(router)
@@ -101,7 +101,7 @@ struct RempartApp: App {
                 .keyboardShortcut(",")
             }
             CommandGroup(replacing: .appTermination) {
-                Button("Quitter Bokeh…") { QuitGuard.shared.requestQuit() }
+                Button("Quitter Immerseal…") { QuitGuard.shared.requestQuit() }
                     .keyboardShortcut("q")
             }
             CommandMenu("Aller à") {
@@ -137,14 +137,14 @@ struct MenuBarContent: View {
             }
         }
         Divider()
-        Button("Ouvrir Bokeh") { AppRouter.shared.showMain(tab: .dashboard) }
+        Button("Ouvrir Immerseal") { AppRouter.shared.showMain(tab: .dashboard) }
         Button("Demander une pause…") { AppRouter.shared.showMain(tab: .unlock) }
         Button("Réglages…") {
             AppRouter.shared.showMain(tab: AppRouter.shared.tab)
             AppRouter.shared.sheet = .settings
         }
         Divider()
-        Button("Quitter Bokeh…") {
+        Button("Quitter Immerseal…") {
             AppRouter.shared.showMain(tab: .dashboard)
             QuitGuard.shared.requestQuit()
         }

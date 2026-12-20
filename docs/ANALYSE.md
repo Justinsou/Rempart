@@ -1,3 +1,5 @@
+> L'app s'appelle Immerseal depuis le 19 décembre 2026. Cette analyse date d'avant et garde le nom Bokeh.
+
 # Bokeh — analyse complète
 
 ## Ce qu'est le projet

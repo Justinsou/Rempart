@@ -214,7 +214,7 @@ struct UnlockView: View {
                 sentNote = "Envoyé à \(c.name). La réponse sera appliquée automatiquement."
                 selected = []; friendMessage = ""
             case .draft:
-                sendError = "Bokeh n'a pas pu envoyer lui-même. Un brouillon est ouvert dans Messages : envoie-le à \(c.name)."
+                sendError = "Immerseal n'a pas pu envoyer lui-même. Un brouillon est ouvert dans Messages : envoie-le à \(c.name)."
                 selected = []; friendMessage = ""
             case .failed:
                 sendError = "Le message n'est pas parti. Vérifie les coordonnées de \(c.name) et l'autorisation Automatisation > Messages."

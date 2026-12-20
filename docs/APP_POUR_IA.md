@@ -1,14 +1,14 @@
-# Bokeh — guide pour une IA / développeur
+# Immerseal — guide pour une IA / développeur
 
-Document de contexte pour comprendre **ce qu’est Bokeh**, **comment ça marche**, et **où toucher le code** sans tout relire.
+Document de contexte pour comprendre **ce qu’est Immerseal**, **comment ça marche**, et **où toucher le code** sans tout relire.
 
 ## En une phrase
 
-Bokeh est une **app macOS native (SwiftUI)** qui bloque des **apps** et des **sites web** pour réduire le temps d’écran. C’est une alternative personnelle à Opal. Le déblocage temporaire se fait surtout via **l’approbation d’un proche par Messages** (réponses `OUI` / `OUI15` / `NON`).
+Immerseal est une **app macOS native (SwiftUI)** qui bloque des **apps** et des **sites web** pour réduire le temps d’écran. C’est une alternative personnelle à Opal. Le déblocage temporaire se fait surtout via **l’approbation d’un proche par Messages** (réponses `OUI` / `OUI15` / `NON`).
 
 ## Nom de l'app
 
-L'app s'appelle **Bokeh** (ancien nom : Rempart). Seul ce que l'utilisateur voit a changé. Ces noms internes sont **conservés exprès** : un changement casserait les autorisations macOS, les règles ou demanderait de réinstaller le service système avec un mot de passe administrateur.
+L'app s'appelle **Immerseal** (anciens noms : Rempart, puis Bokeh). Seul ce que l'utilisateur voit a changé. Ces noms internes sont **conservés exprès** : un changement casserait les autorisations macOS, les règles ou demanderait de réinstaller le service système avec un mot de passe administrateur.
 
 | Resté « Rempart » | Pourquoi |
 |---|---|
@@ -33,7 +33,7 @@ L'app s'appelle **Bokeh** (ancien nom : Rempart). Seul ce que l'utilisateur voit
 | Projet | Swift Package Manager — [`Package.swift`](../Package.swift) |
 | Cible | macOS 14+, Apple Silicon |
 | Bundle ID | `com.rempart.app` |
-| Build / install | `scripts/build-app.sh` → compile release, crée `build/Bokeh.app`, signe, copie dans `/Applications` |
+| Build / install | `scripts/build-app.sh` → compile release, crée `build/Immerseal.app`, signe, copie dans `/Applications` |
 | Signature | Identité locale « Rempart Local Signing » si présente (garde TCC entre builds), sinon ad hoc |
 | Entitlements | [`scripts/Rempart.entitlements`](../scripts/Rempart.entitlements) (Apple Events) |
 | Données user | `~/Library/Application Support/Rempart/state.json` |
@@ -84,8 +84,8 @@ Déblocage proche → Messages (envoi) + lecture réponses (chat.db / AppleScrip
 ### Apps
 
 1. L’utilisateur marque une app (bundle ID + chemin).
-2. **Tant que Bokeh tourne** : `AppBlocker` ferme l’app si elle est bloquée et pas dans une `UnlockSession` active.
-3. **Même si Bokeh est quitté** : le LaunchDaemon lit `apps-rules.txt` (`until|path`) et `kill -9` les process dont le chemin match (whitelist de dossiers : `/Applications`, `/System/Applications`, `~/Applications`).
+2. **Tant qu'Immerseal tourne** : `AppBlocker` ferme l’app si elle est bloquée et pas dans une `UnlockSession` active.
+3. **Même si Immerseal est quitté** : le LaunchDaemon lit `apps-rules.txt` (`until|path`) et `kill -9` les process dont le chemin match (whitelist de dossiers : `/Applications`, `/System/Applications`, `~/Applications`).
 4. Une ligne `until` dans le futur = débloqué jusqu’à ce timestamp ; `0` = toujours bloqué.
 
 ### Sites
@@ -93,7 +93,7 @@ Déblocage proche → Messages (envoi) + lecture réponses (chat.db / AppleScrip
 Deux couches :
 
 1. **WebBlocker** (toutes ~1,5 s) : AppleScript sur l’onglet actif ; si le host matche un domaine bloqué (y compris sous-domaines), redirection vers `Resources/block.html#domaine`.
-2. **Daemon + `/etc/hosts`** : écrit `0.0.0.0` / `::` pour le domaine et variantes `www.`, `m.`, `mobile.`. Compense Firefox et le cas où Bokeh est fermé.
+2. **Daemon + `/etc/hosts`** : écrit `0.0.0.0` / `::` pour le domaine et variantes `www.`, `m.`, `mobile.`. Compense Firefox et le cas où Immerseal est fermé.
 
 `RulesStore.syncHosts()` régénère les fichiers lus par le daemon.
 
@@ -128,7 +128,7 @@ Le code du mode solo (justification ≥ 50 caractères + attente 60 s + `addUnlo
 2. Onglet **Pauses** : choisir items, durée, proche, message (≥ 15 caractères).
 3. `ApprovalService.sendRequest` envoie un iMessage via AppleScript (repli : ouvre `sms:`).
 4. Le proche répond **`OUI`**, **`OUI15`** (15 min) ou **`NON`**.
-5. Bokeh lit `~/Library/Messages/chat.db` toutes les ~5 s (nécessite **Accès complet au disque**). Les messages de groupe sont ignorés. Une seule demande en attente par proche ; elle expire après 30 min.
+5. Immerseal lit `~/Library/Messages/chat.db` toutes les ~5 s (nécessite **Accès complet au disque**). Les messages de groupe sont ignorés. Une seule demande en attente par proche ; elle expire après 30 min.
 6. Si approuvé → `RulesStore.addUnlock` + entrée journal.
 
 Demandes : annuler (pending → cancelled), supprimer (terminées), « Tout supprimer ».
@@ -156,7 +156,7 @@ Tant que `now < end`, l’élément n’est plus « bloqué ». À la fin, reblo
 | Accès complet au disque | Lire `chat.db` pour OUI/NON |
 | Mot de passe admin | Installer LaunchDaemon + écrire `/etc/hosts` |
 
-Sans le daemon à jour, les apps peuvent se rouvrir si Bokeh est quitté. Le dashboard affiche un bandeau si install/update nécessaire.
+Sans le daemon à jour, les apps peuvent se rouvrir si Immerseal est quitté. Le dashboard affiche un bandeau si install/update nécessaire.
 
 ## Design UI
 
@@ -201,6 +201,6 @@ Repo : https://github.com/Justinsou/Rempart
 ## Checklist debug rapide
 
 1. App bloquée s’ouvre encore → daemon installé/à jour ? `apps-rules.txt` contient le bon chemin ?
-2. Site accessible → domaine dans `hosts-rules.txt` ? section Bokeh dans `/etc/hosts` ? cache DNS ?
+2. Site accessible → domaine dans `hosts-rules.txt` ? section de l'app dans `/etc/hosts` ? cache DNS ?
 3. OUI reçu mais pas débloqué → Accès complet au disque + diagnostic « Vérifier » / « Vérifier la lecture des réponses » dans Proches.
 4. Autorisations perdues après rebuild → signer avec « Rempart Local Signing ».

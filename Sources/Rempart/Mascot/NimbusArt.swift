@@ -1,6 +1,10 @@
+#if canImport(AppKit)
 import AppKit
+#else
+import UIKit
+#endif
 
-// Nimbus, le nuage de Bokeh. Dessin pur (Core Graphics), partagé par l'app,
+// Nimbus, le nuage d'Immerseal. Dessin pur (Core Graphics), partagé par l'app,
 // le Dock, la barre des menus et le script qui fabrique l'icône (scripts/make-icon.swift).
 // Ne rien importer d'autre ici : le script compile ce fichier seul.
 
@@ -256,6 +260,7 @@ enum NimbusArt {
         }
     }
 
+    #if canImport(AppKit)
     /// Petit nuage sans fond pour la barre des menus (20 × 15 points).
     static func menuImage(_ style: MascotStyle, _ mood: MascotMood, lift: CGFloat = 0) -> NSImage {
         let region = CGRect(x: 10, y: 13, width: 84, height: 74)
@@ -279,7 +284,8 @@ enum NimbusArt {
         }
         let image = NSImage(cgImage: cg, size: size)
         image.isTemplate = false
-        image.accessibilityDescription = "Bokeh, \(mood.label.lowercased())"
+        image.accessibilityDescription = "Immerseal, \(mood.label.lowercased())"
         return image
     }
+    #endif
 }

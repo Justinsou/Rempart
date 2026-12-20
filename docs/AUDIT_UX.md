@@ -1,4 +1,4 @@
-> Rempart s'appelle désormais Bokeh. Cet audit date d'avant le changement et garde l'ancien nom.
+> Rempart s'appelle désormais Immerseal (après un temps sous le nom Bokeh). Cet audit date d'avant le changement et garde l'ancien nom.
 
 # Audit UX de Rempart
 

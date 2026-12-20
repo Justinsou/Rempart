@@ -43,7 +43,7 @@ enum Ambiance: Equatable {
 }
 
 /// Halos qui dérivent très lentement. Immobiles si « Réduire les animations » est activé
-/// ou si la fenêtre n'est pas au premier plan : Bokeh tourne toute la journée.
+/// ou si la fenêtre n'est pas au premier plan : Immerseal tourne toute la journée.
 struct LivingGlow: View {
     let ambiance: Ambiance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
