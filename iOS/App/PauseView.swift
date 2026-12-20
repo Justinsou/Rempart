@@ -13,9 +13,18 @@ struct PauseView: View {
                     Section { Text("Ta pause finit à \(end.formatted(date: .omitted, time: .shortened)).") }.rowGlass()
                 } else if let r = store.data.request, r.status == .pending { pending(r) } else { form }
             }
+            .motion(Motion.move, value: phase)
             .navigationTitle("Pauses")
+            .settingsButton()
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) { ZStack(alignment: .bottom) { action }.fading(Motion.enter, value: phase) }
             .moodBackground()
         }
+    }
+
+    /// Formulaire, demande envoyée, ou pause : l'écran glisse de l'un à l'autre.
+    private var phase: Int {
+        store.data.isPaused(.now) ? 2 : store.data.request?.status == .pending ? 1 : 0
     }
 
     @ViewBuilder private var form: some View {
@@ -25,20 +34,8 @@ struct PauseView: View {
                 .pickerStyle(.segmented)
         }.rowGlass()
         Section(header: Text("Raison (facultative)").note()) {
-            TextField("Pourquoi cette pause ?", text: $message, axis: .vertical).lineLimit(2...4)
+            TextField("Raison", text: $message, prompt: Text("Pourquoi cette pause ?").foregroundStyle(.white.opacity(0.7)), axis: .vertical).lineLimit(2...4)
         }.rowGlass()
-        Section {
-            Button(sending ? "Envoi…" : "Envoyer la demande") {
-                sending = true
-                Task {
-                    await store.ask(minutes: length.minutes(from: .now), message: message)
-                    sending = false
-                    if store.data.request?.status == .pending { message = "" }
-                }
-            }
-            .buttonStyle(BigButton()).disabled(sending)
-            .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-        } footer: { Text(order).note() }
         #if DEBUG
         if !store.data.contacts.contains(where: { $0.isUsable(.now) }) {
             Section(header: Text("Démo").note()) { Button("Sauter l'heure d'attente du proche") { store.demoSkipDelay() } }.rowGlass()
@@ -46,9 +43,36 @@ struct PauseView: View {
         #endif
     }
 
+    /// Une seule action principale, toujours atteignable au pouce.
+    @ViewBuilder private var action: some View {
+        if store.data.isPaused(.now) {
+            Button("Rebloquer maintenant") { store.endPause() }.buttonStyle(BigButton()).bottomBar()
+        } else if store.data.request?.status != .pending {
+            VStack(spacing: 8) {
+                Button(sending ? "Envoi…" : "Envoyer la demande", action: send)
+                    .buttonStyle(BigButton())
+                    .disabled(sending || !store.data.contacts.contains { $0.isUsable(.now) })
+                Text(order).font(.footnote).note().multilineTextAlignment(.center)
+            }
+            .bottomBar()
+        }
+    }
+
+    private func send() {
+        sending = true
+        Task {
+            await store.ask(minutes: length.minutes(from: .now), message: message)
+            sending = false
+            if store.data.request?.status == .pending { message = "" }
+        }
+    }
+
     private var order: String {
         let names = store.data.contacts.filter { $0.isUsable(.now) }.map(\.name)
-        guard let first = names.first else { return "Un proche peut recevoir une demande une heure après son ajout." }
+        guard let first = names.first else {
+            guard let date = store.data.contacts.map(\.usableAt).min() else { return "Ajoute d'abord un proche." }
+            return "Ton proche pourra recevoir une demande à partir de \(date.formatted(date: .omitted, time: .shortened))."
+        }
         return names.count == 1 ? "La demande ira à \(first)." : "Ordre : \(names.joined(separator: ", puis ")). Chaque proche a 10 minutes pour répondre."
     }
 

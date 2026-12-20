@@ -1,27 +1,10 @@
 import AppKit
 
 /// D'où viennent les logos des sites. Chaque logo est demandé une seule fois, puis gardé sur le Mac.
-enum SiteIconSource: String, CaseIterable, Identifiable {
+/// Plus de réglage : un choix fait avant (DuckDuckGo, ou aucune requête) reste respecté.
+enum SiteIconSource: String {
     case google, duckduckgo, off
     static let defaultsKey = "siteIconSource"
-    var id: String { rawValue }
-
-    var name: String {
-        switch self {
-        case .google: "Google"
-        case .duckduckgo: "DuckDuckGo"
-        case .off: "Hors ligne"
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .google: "Logos nets (128 px)"
-        case .duckduckgo: "Plus discret, moins net"
-        case .off: "Initiales, rien n'est envoyé"
-        }
-    }
-
     static var current: SiteIconSource {
         SiteIconSource(rawValue: UserDefaults.standard.string(forKey: defaultsKey) ?? "") ?? .google
     }

@@ -37,7 +37,7 @@ struct SymbolTile: View {
             .font(.system(size: size * 0.52, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -59,7 +59,7 @@ struct Monogram: View {
             .font(.system(size: size * 0.48, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: size * (circle ? 0.5 : 0.25), style: .continuous))
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: size * (circle ? 0.5 : 0.22), style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -89,17 +89,22 @@ struct SiteLogo: View {
     @ObservedObject private var icons = SiteIcons.shared
 
     var body: some View {
-        if let image = icons.image(for: domain) {
-            Image(nsImage: image)
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-                .accessibilityHidden(true)
-        } else {
-            Monogram(text: domain, size: size)
+        let image = icons.image(for: domain)
+        ZStack {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+                    .accessibilityHidden(true)
+            } else {
+                Monogram(text: domain, size: size)
+            }
         }
+        .frame(width: size, height: size)
+        .fading(Motion.enter, value: image != nil)
     }
 }
 
@@ -138,6 +143,8 @@ struct ListRow<Icon: View, Trailing: View>: View {
                         // « .secondary » est trop pâle sur les fonds colorés.
                         .foregroundStyle(.white.opacity(0.82))
                         .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                        .fading(Motion.enter, value: subtitle)
                 }
             }
             Spacer(minLength: 8)
@@ -151,12 +158,14 @@ final class BlockConfirm: ObservableObject {
     static let shared = BlockConfirm()
     @Published var isPresented = false
     @Published private(set) var title = ""
+    private var name = ""
     private var onConfirm: (() -> Void)?
 
     func ask(toBlock name: String, confirm: @escaping () -> Void) {
         // Pendant la configuration initiale le retrait est libre : rien à confirmer.
         // (Une alerte ne pourrait d'ailleurs pas s'afficher par-dessus la feuille d'accueil.)
         guard RulesStore.shared.onboarded else { return confirm() }
+        self.name = name
         title = "Bloquer \(name) ?"
         onConfirm = confirm
         isPresented = true
@@ -165,7 +174,11 @@ final class BlockConfirm: ObservableObject {
     func confirm() {
         let action = onConfirm
         onConfirm = nil
+        let store = RulesStore.shared
+        let before = store.apps.count + store.sites.count
         action?()
+        // Seulement si c'est vraiment entré dans la liste.
+        if store.apps.count + store.sites.count > before { Flash.shared.blocked(name) }
     }
 
     func cancel() { onConfirm = nil }
@@ -186,7 +199,10 @@ struct RuleButton: View {
                 .buttonStyle(GlassPill(small: true))
                 .accessibilityLabel("Bloquer \(name)")
         } else if canRemove {
-            Button("Retirer", action: onRemove)
+            Button("Retirer") {
+                onRemove()
+                if RulesStore.shared.onboarded { Flash.shared.removed(name, undo: onAdd) }
+            }
                 .buttonStyle(GlassPill(small: true))
                 .accessibilityLabel("Retirer \(name)")
         } else {
@@ -196,7 +212,7 @@ struct RuleButton: View {
             } label: {
                 Image(systemName: "lock.fill").frame(width: 26, height: 24).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(HoverStyle(radius: 7))
             .faded()
             .help("Verrouillé. Pour le retirer, demande d'abord une pause à un proche.")
             .accessibilityLabel("\(name) est verrouillé")

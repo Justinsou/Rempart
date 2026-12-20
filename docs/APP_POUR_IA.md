@@ -72,7 +72,7 @@ Déblocage proche → Messages (envoi) + lecture réponses (chat.db / AppleScrip
 | `Sources/Rempart/Services/SystemHealth.swift` | État de la protection (fenêtre grise si elle est cassée) |
 | `Sources/Rempart/Views/Ambiance.swift` | Couleurs, marée, verre, styles de boutons |
 | `Sources/Rempart/Mascot/*` | Nimbus : dessin, animation, icônes du Dock et de la barre |
-| `Sources/Rempart/Views/SettingsView.swift` | Réglages (style de Nimbus) |
+| `Sources/Rempart/Views/SettingsView.swift` | Réglages : compte, protection, soutien |
 | `Sources/Rempart/Views/DesignSystem.swift` | Composants partagés (pastilles, lignes, formats, bouton Bloquer/Verrouillé) |
 | `Sources/Rempart/Views/*` | UI : Aujourd’hui, Blocages, Pauses, Proches, historique, accueil |
 | `scripts/rempart-hosts-daemon.sh` | Daemon root : `/etc/hosts` + kill apps bloquées |
@@ -170,7 +170,7 @@ Direction « immersive » (`Views/Ambiance.swift`) :
 - Hiérarchie : un seul élément central par écran et une seule action principale (`PrimaryPill`). Le reste en cartes de verre ou en feuilles (`AppSheet`).
 - Verre : `glassEffect` (macOS 26+), voile translucide avant.
 - Texte toujours blanc : les nouvelles couleurs de fond doivent rester sombres.
-- Mascotte : Nimbus, un nuage (`Mascot/`). Deux styles au choix dans Réglages (⌘,) : Perle (défaut) et Gelée ; clé `mascotStyle` des préférences.
+- Mascotte : Nimbus, un nuage (`Mascot/`). Un seul style, en nacre.
   - `NimbusArt` : tout le dessin (Core Graphics), partagé avec l’icône, le Dock, la barre des menus. `block.html` en a une copie SVG.
   - `NimbusNSView` : animation Core Animation (ne pas repasser par SwiftUI). Cinq humeurs, mêmes priorités que la couleur de fenêtre.
   - `MascotIcons` : Dock et barre des menus, petit bond au changement puis immobile.

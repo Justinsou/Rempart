@@ -8,6 +8,7 @@ struct OnboardingView: View {
     @State private var login = LoginItem.isEnabled
     @State private var testNote: String?
     @State private var siteInput = ""
+    @State private var query = ""
     @State private var myEmail = ""
     @State private var myPhone = ""
 
@@ -42,16 +43,21 @@ struct OnboardingView: View {
                 if step == .welcome {
                     Nimbus(mood: .calm, size: 120)
                 }
-                Text(step.title).font(.system(size: 28, weight: .semibold))
+                Text(step.title.tied).font(.system(size: 28, weight: .semibold))
                     .multilineTextAlignment(.center)
-                Text(step.subtitle)
+                Text(step.subtitle.tied)
                     .faded()
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 32).padding(.horizontal, 32).padding(.bottom, 12)
 
-            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Étape rare : on voit qu'on avance. L'ancienne part en fondu, la nouvelle se pose.
+            ZStack {
+                content.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(step)
+                    .transition(.asymmetric(insertion: Motion.rise, removal: .opacity))
+            }
 
             HStack {
                 Button("Retour") { move(-1) }
@@ -61,8 +67,8 @@ struct OnboardingView: View {
                 Spacer()
                 HStack(spacing: 6) {
                     ForEach(Step.allCases, id: \.self) {
-                        Circle().fill(.white.opacity($0 == step ? 1 : 0.3))
-                            .frame(width: 7, height: 7)
+                        Capsule().fill(.white.opacity($0 == step ? 1 : 0.3))
+                            .frame(width: $0 == step ? 18 : 7, height: 7)
                     }
                 }
                 .accessibilityElement()
@@ -83,7 +89,7 @@ struct OnboardingView: View {
         .frame(width: 560, height: 580)
         .foregroundStyle(.white)
         .background(LivingGlow(ambiance: .calm))
-        .presentationBackground(Ambiance.calm.color)
+        .presentationBackground(Ambiance.sheet)
         .preferredColorScheme(.dark)
         .task {
             apps = await Task.detached(priority: .userInitiated) { InstalledApp.scan() }.value
@@ -108,7 +114,9 @@ struct OnboardingView: View {
     }
 
     private func move(_ delta: Int) {
-        step = Step(rawValue: step.rawValue + delta) ?? step
+        withAnimation(Motion.reduced ? .easeOut(duration: 0.12) : Motion.enter) {
+            step = Step(rawValue: step.rawValue + delta) ?? step
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -123,13 +131,21 @@ struct OnboardingView: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .padding(.top, 20)
         case .apps:
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    ForEach(apps) { AppRow(app: $0) }
+            let found = InstalledApp.search(apps, query)
+            VStack(spacing: 8) {
+                TextField("Rechercher une app", text: $query).glassField().padding(.horizontal, 28)
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(found) { AppRow(app: $0) }
+                    }
+                    .padding(.horizontal, 28).padding(.vertical, 12)
                 }
-                .padding(.horizontal, 28)
+                .softEdges()
+                .overlay {
+                    if apps.isEmpty { ProgressView("Recherche des apps…") }
+                    else if found.isEmpty { Text("Aucune app trouvée").faded() }
+                }
             }
-            .overlay { if apps.isEmpty { ProgressView() } }
         case .sites:
             Form {
                 Section { AddSiteField(input: $siteInput) }
@@ -143,11 +159,15 @@ struct OnboardingView: View {
         case .profile:
             Form {
                 Section {
-                    TextField("Mon courriel", text: $myEmail, prompt: Text("toi@gmail.com"))
-                        .textContentType(.emailAddress)
-                    TextField("Mon numéro", text: $myPhone, prompt: Text("+1 514 000 0000"))
+                    CheckedField(title: "Mon courriel", text: $myEmail, prompt: "toi@gmail.com") {
+                        Handle.isEmail($0) ? nil : "Il manque une partie, par exemple « .com »."
+                    }
+                    .textContentType(.emailAddress)
+                    CheckedField(title: "Mon numéro", text: $myPhone, prompt: "+1 514 000 0000") {
+                        Handle.isPhone($0) ? nil : "Écris le numéro complet, avec l'indicatif."
+                    }
                 } footer: {
-                    Text("Ils restent sur ce Mac. Indique ceux que tu utilises dans Messages.")
+                    Text("Les deux sont requis pour continuer. Ils restent sur ce Mac : indique ceux que tu utilises dans Messages.")
                         .font(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

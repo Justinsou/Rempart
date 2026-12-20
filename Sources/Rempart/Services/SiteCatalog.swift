@@ -302,3 +302,39 @@ enum SiteAddress {
         return s.range(of: regex, options: .regularExpression) != nil ? s : nil
     }
 }
+
+/// Proposés avant même de chercher. Partagé avec l'app iPhone.
+enum Suggestions {
+    static let sites: [(name: String, domain: String)] = [
+        ("YouTube", "youtube.com"), ("Instagram", "instagram.com"),
+        ("TikTok", "tiktok.com"), ("Facebook", "facebook.com"),
+        ("X", "x.com"), ("Reddit", "reddit.com"), ("Netflix", "netflix.com"),
+        ("Twitch", "twitch.tv"), ("Disney+", "disneyplus.com"),
+        ("Snapchat", "snapchat.com"), ("Pinterest", "pinterest.com"),
+        ("Threads", "threads.net"), ("Discord", "discord.com"),
+        ("LinkedIn", "linkedin.com"), ("Prime Video", "primevideo.com"),
+        ("Crave", "crave.ca"), ("Tou.tv", "ici.tou.tv"), ("Noovo", "noovo.ca"),
+        ("Max", "max.com"), ("Crunchyroll", "crunchyroll.com"),
+        ("Spotify", "spotify.com"), ("Kick", "kick.com"),
+        ("Steam", "steampowered.com"), ("Roblox", "roblox.com"),
+        ("Epic Games", "epicgames.com"), ("Chess.com", "chess.com"),
+        ("Amazon", "amazon.com"), ("Temu", "temu.com"), ("Shein", "shein.com"),
+        ("AliExpress", "aliexpress.com"), ("Kijiji", "kijiji.ca"),
+        ("Tinder", "tinder.com"), ("9GAG", "9gag.com"), ("Twitter", "twitter.com"),
+        ("Journal de Montréal", "journaldemontreal.com"), ("TVA Nouvelles", "tvanouvelles.ca"),
+        ("RDS", "rds.ca"), ("ESPN", "espn.com"),
+        ("DraftKings", "draftkings.com"), ("bet365", "bet365.com")
+    ]
+}
+
+extension String {
+    /// Garde les deux derniers mots ensemble : jamais un mot seul sur la dernière ligne d'un titre.
+    /// Un « ? » ou un « ! » seul ne compte pas comme un mot.
+    var tied: String {
+        var words = split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+        guard words.count > 2 else { return self }
+        var end = words.removeLast()
+        if end.count == 1, words.count > 2 { end = words.removeLast() + "\u{00A0}" + end }
+        return words.joined(separator: " ") + "\u{00A0}" + end
+    }
+}

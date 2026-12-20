@@ -95,4 +95,47 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(SiteAddress.normalize("https://www.Reddit.com/r/test"), "reddit.com")
         XCTAssertNil(SiteAddress.normalize("pas un site"))
     }
+
+    func testFinirUnePauseAvantLHeure() throws {
+        var d = try ready()
+        d.addSite("youtube.com")
+        try d.ask(minutes: 60, message: "", now: after(60))
+        XCTAssertNotNil(d.answer(d.request!.id, approved: true, now: after(61)))
+        d.endPause()
+        XCTAssertFalse(d.canLoosen(after(62)))
+        XCTAssertThrowsError(try d.removeSite("youtube.com", now: after(62)))
+    }
+
+    func testAnnulerUnRetraitRemetLeSiteASaPlace() {
+        var d = AppData()
+        ["a.com", "b.com", "c.com"].forEach { d.addSite($0) }
+        d.sites.remove(at: 1)
+        d.addSite("b.com", at: 1)
+        XCTAssertEqual(d.sites, ["a.com", "b.com", "c.com"])
+        d.addSite("d.com", at: 99)
+        XCTAssertEqual(d.sites.last, "d.com")
+    }
+
+    func testTitresSansMotSeul() {
+        XCTAssertEqual("Accès à Temps d'écran".tied, "Accès à Temps\u{00A0}d'écran")
+        XCTAssertEqual("Quoi bloquer ce soir ?".tied, "Quoi bloquer ce\u{00A0}soir\u{00A0}?")
+        XCTAssertEqual("En pause".tied, "En pause")
+    }
+
+    func testContributionProposeeSansInsister() {
+        let day = 1440.0
+        var i = SupportInvite(since: t0)
+        XCTAssertFalse(i.isDue(after(13 * day)))
+        XCTAssertTrue(i.isDue(after(14 * day)))
+        i.later = after(14 * day)
+        XCTAssertFalse(i.isDue(after(100 * day)))
+        XCTAssertTrue(i.isDue(after(104 * day)))
+        i.thanked = after(104 * day)
+        XCTAssertFalse(i.isDue(after(2000 * day)))
+    }
+
+    func testCoordonneesDUnProche() {
+        for ok in ["ana@exemple.ca", " 514 555-0101 ", "+33 6 12 34 56 78"] { XCTAssertTrue(Contact.isReachable(ok), ok) }
+        for bad in ["", "ana@", "ana@exemple", "555", "514 allo 5550101"] { XCTAssertFalse(Contact.isReachable(bad), bad) }
+    }
 }

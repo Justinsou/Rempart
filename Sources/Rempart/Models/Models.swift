@@ -149,26 +149,3 @@ struct DayCount: Identifiable, Hashable {
     let count: Int
     var id: Date { date }
 }
-
-enum Suggestions {
-    static let sites: [(name: String, domain: String)] = [
-        ("YouTube", "youtube.com"), ("Instagram", "instagram.com"),
-        ("TikTok", "tiktok.com"), ("Facebook", "facebook.com"),
-        ("X", "x.com"), ("Reddit", "reddit.com"), ("Netflix", "netflix.com"),
-        ("Twitch", "twitch.tv"), ("Disney+", "disneyplus.com"),
-        ("Snapchat", "snapchat.com"), ("Pinterest", "pinterest.com"),
-        ("Threads", "threads.net"), ("Discord", "discord.com"),
-        ("LinkedIn", "linkedin.com"), ("Prime Video", "primevideo.com"),
-        ("Crave", "crave.ca"), ("Tou.tv", "ici.tou.tv"), ("Noovo", "noovo.ca"),
-        ("Max", "max.com"), ("Crunchyroll", "crunchyroll.com"),
-        ("Spotify", "spotify.com"), ("Kick", "kick.com"),
-        ("Steam", "steampowered.com"), ("Roblox", "roblox.com"),
-        ("Epic Games", "epicgames.com"), ("Chess.com", "chess.com"),
-        ("Amazon", "amazon.com"), ("Temu", "temu.com"), ("Shein", "shein.com"),
-        ("AliExpress", "aliexpress.com"), ("Kijiji", "kijiji.ca"),
-        ("Tinder", "tinder.com"), ("9GAG", "9gag.com"), ("Twitter", "twitter.com"),
-        ("Journal de Montréal", "journaldemontreal.com"), ("TVA Nouvelles", "tvanouvelles.ca"),
-        ("RDS", "rds.ca"), ("ESPN", "espn.com"),
-        ("DraftKings", "draftkings.com"), ("bet365", "bet365.com")
-    ]
-}

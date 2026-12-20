@@ -104,7 +104,7 @@ final class AppStore: ObservableObject {
         applyIfNeeded()
     }
 
-    func addSite(_ domain: String) { change { $0.addSite(domain) } }
+    func addSite(_ domain: String, at place: Int? = nil) { change { $0.addSite(domain, at: place) } }
     func removeSite(_ domain: String) { change { try $0.removeSite(domain, now: .now) } }
 
     // MARK: Proches
@@ -130,6 +130,12 @@ final class AppStore: ObservableObject {
     }
 
     func cancelRequest() { change { $0.cancelRequest() } }
+
+    /// Remet le blocage tout de suite, sans attendre la fin de la pause.
+    func endPause() {
+        change { $0.endPause() }
+        Blocker.stopMonitoring()
+    }
 
     func answer(_ id: UUID, approved: Bool) {
         var next = data

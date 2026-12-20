@@ -5,49 +5,71 @@ struct OnboardingView: View {
     @State private var step = 0
 
     var body: some View {
-        Group {
+        ZStack {
             switch step {
-            case 0:
-                intro(.calm, "Salut, moi c'est Nimbus", "Choisis les apps qui te prennent trop de temps. Pour les rouvrir, il faudra l'accord d'un proche.") {
-                    Button("Commencer") { step = 1 }.buttonStyle(BigButton())
-                }
-            case 1:
-                intro(.waiting, "Accès à Temps d'écran", "C'est iOS qui bloque les apps que tu choisis. Ta liste reste sur ton iPhone.") {
-                    Button("Donner l'accès") { Task { await store.authorize(); if store.authorized { step = 2 } } }.buttonStyle(BigButton())
-                    #if targetEnvironment(simulator)
-                    Button("Continuer sans blocage (simulateur)") { step = 2 }.padding(.top, 8)
-                    #endif
-                }
+            case 0, 1:
+                // Le même écran : Nimbus change d'humeur entre les deux étapes.
+                welcome.transition(.opacity)
             case 2:
-                form("Quoi bloquer ?", next: "Continuer", ready: store.blockedCount > 0, action: { step = 3 }) { BlockSections() }
+                form("Quoi bloquer ?", next: "Continuer", missing: store.blockedCount > 0 ? nil : "Choisis au moins une app ou un site.", action: { go(3) }) { BlockSections() }
+                    .transition(arrive)
             default:
-                form("Tes proches", next: "Activer le blocage", ready: !store.data.contacts.isEmpty, action: store.finishOnboarding) { ContactSections() }
+                form("Tes proches", next: "Activer le blocage", missing: store.data.contacts.isEmpty ? "Ajoute au moins un proche." : nil, action: store.finishOnboarding) { ContactSections() }
+                    .transition(arrive)
             }
         }
+        .moodBackground(step == 1 ? .waiting : .calm)
     }
 
-    private func intro(_ mood: MascotMood, _ title: String, _ text: String, @ViewBuilder buttons: () -> some View) -> some View {
-        VStack(spacing: 14) {
+    private var arrive: AnyTransition { .asymmetric(insertion: Motion.rise, removal: .opacity) }
+
+    private func go(_ next: Int) {
+        withAnimation(Motion.reduced ? .easeOut(duration: 0.12) : Motion.scene) { step = next }
+    }
+
+    private var welcome: some View {
+        let access = step == 1
+        return VStack(spacing: 14) {
             Spacer()
-            NimbusView(mood: mood, size: 220)
-            Text(title).font(.largeTitle.bold())
-            Text(text).opacity(0.9)
+            NimbusView(mood: access ? .waiting : .calm, size: 220)
+            ZStack(alignment: .top) {
+                VStack(spacing: 14) {
+                    Text(access ? "Accès à Temps d'écran".tied : "Salut, moi c'est Nimbus".tied).bigTitle()
+                    Text(access ? "C'est iOS qui bloque les apps que tu choisis. Ta liste reste sur ton iPhone.".tied
+                         : "Choisis les apps qui te prennent trop de temps. Pour les rouvrir, il faudra l'accord d'un proche.".tied).opacity(0.9)
+                }
+                .id(access).transition(Motion.swap)
+            }
             Spacer()
-            VStack { buttons() }.padding(.bottom, 20)
+            VStack(spacing: 8) {
+                Button(access ? "Donner l'accès" : "Commencer") {
+                    guard access else { return go(1) }
+                    Task { await store.authorize(); if store.authorized { go(2) } }
+                }
+                .buttonStyle(BigButton())
+                #if targetEnvironment(simulator)
+                if access { Button("Continuer sans blocage (simulateur)") { go(2) }.padding(.top, 8) }
+                #endif
+                Text("Étape \(access ? 2 : 1) sur 4").font(.footnote).note()
+            }
+            .padding(.bottom, 20)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
-        .moodBackground(mood)
     }
 
-    private func form(_ title: String, next: String, ready: Bool, action: @escaping () -> Void, @ViewBuilder rows: () -> some View) -> some View {
+    private func form(_ title: String, next: String, missing: String?, action: @escaping () -> Void, @ViewBuilder rows: () -> some View) -> some View {
         NavigationStack {
             List { rows() }
                 .navigationTitle(title)
-                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Retour", systemImage: "chevron.left") { step -= 1 } } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Retour", systemImage: "chevron.left") { go(step - 1) } } }
                 .safeAreaInset(edge: .bottom) {
-                    Button(next, action: action).buttonStyle(BigButton()).disabled(!ready).padding(.horizontal, 24).padding(.bottom, 12)
+                    VStack(spacing: 8) {
+                        Button(next, action: action).buttonStyle(BigButton()).disabled(missing != nil)
+                        Text([missing, "Étape \(step + 1) sur 4"].compactMap { $0 }.joined(separator: " · ")).font(.footnote).note()
+                    }
+                    .bottomBar()
                 }
                 .moodBackground(.calm)
         }

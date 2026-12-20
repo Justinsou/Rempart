@@ -23,6 +23,10 @@ if [ -n "${SDKROOT:-}" ]; then
   LINK_FLAGS=(-Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$SDK_VERSION")
 fi
 
+# Page de contribution volontaire ouverte par l'app Mac (ex. https://ko-fi.com/ton-nom).
+# Vide : l'app ne propose rien d'elle-même, et le bouton des réglages dit que la page n'est pas en ligne.
+CONTRIBUTION_URL="${CONTRIBUTION_URL:-}"
+
 echo "→ Compilation (release)…"
 swift build -c release --arch arm64 "${LINK_FLAGS[@]}"
 BIN="$(swift build -c release --arch arm64 --show-bin-path)/Rempart"
@@ -67,6 +71,10 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </dict>
 </plist>
 EOF
+
+if [ -n "$CONTRIBUTION_URL" ]; then
+  plutil -insert ContributionURL -string "$CONTRIBUTION_URL" "$APP/Contents/Info.plist"
+fi
 
 echo "→ Signature locale…"
 # Une identité stable garde les autorisations macOS (Accès complet au disque, Automatisation)

@@ -1,19 +1,17 @@
 import SwiftUI
 import QuartzCore
 
-/// Nimbus animé. Le style suit le réglage, sauf si on en impose un (aperçus).
+/// Nimbus animé.
 struct Nimbus: View {
     let mood: MascotMood
     var size: CGFloat = 170
-    var style: MascotStyle?
 
-    @AppStorage(MascotStyle.defaultsKey) private var stored = MascotStyle.perle.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.controlActiveState) private var activeState
 
     var body: some View {
-        NimbusLayers(style: style ?? MascotStyle(rawValue: stored) ?? .perle, mood: mood,
-                     paused: reduceMotion || activeState == .inactive)
+        NimbusLayers(mood: mood,
+                     paused: reduceMotion || Motion.reduced || activeState == .inactive)
             .frame(width: size, height: size)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -22,22 +20,29 @@ struct Nimbus: View {
 
 // Core Animation : le système joue les mouvements, l'app ne redessine pas à chaque image.
 private struct NimbusLayers: NSViewRepresentable {
-    let style: MascotStyle
     let mood: MascotMood
     let paused: Bool
 
     func makeNSView(context: Context) -> NimbusNSView { NimbusNSView() }
     func updateNSView(_ view: NimbusNSView, context: Context) {
-        view.show(style, mood)
+        view.show(mood)
         view.paused = paused
     }
 }
 
 private final class NimbusNSView: NSView {
-    private var style = MascotStyle.perle
     private var mood = MascotMood.calm
-    private var built: (MascotStyle, MascotMood, CGSize)?
     private let stage = CALayer()
+
+    /// Un Nimbus dessiné. Pendant un changement d'humeur, l'ancien reste un instant par-dessus le nouveau.
+    private struct Look {
+        let layer = CALayer()
+        let eyes = CALayer()
+        let mood: MascotMood
+        let side: CGFloat
+    }
+    private var look: Look?
+    private var leaving: [Look] = []
 
     var paused = false {
         didSet { if paused != oldValue { paused ? freeze() : resume() } }
@@ -53,30 +58,97 @@ private final class NimbusNSView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override var mouseDownCanMoveWindow: Bool { true }
 
-    func show(_ style: MascotStyle, _ mood: MascotMood) {
-        self.style = style
+    func show(_ mood: MascotMood) {
         self.mood = mood
         needsLayout = true
     }
 
     override func layout() {
         super.layout()
-        guard bounds.width > 0 else { return }
-        if let built, built.0 == style, built.1 == mood, built.2 == bounds.size { return }
-        built = (style, mood, bounds.size)
-        build()
+        let side = min(bounds.width, bounds.height)
+        guard side > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let old = look
+        let changed = old?.mood != mood
+        if changed || (old?.side ?? 0) < side {
+            // Dessiné grand, puis réduit : changer de taille ne redessine rien.
+            let new = build(side: max(side, 170), reacts: changed)
+            stage.insertSublayer(new.layer, at: 0)
+            look = new
+            if let old {
+                if changed && !paused { morph(from: old, to: new) } else {
+                    old.layer.removeFromSuperlayer()
+                    if changed { fade() }
+                }
+            }
+        }
+        place(side)
+    }
+
+    private func place(_ side: CGFloat) {
+        stage.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+        stage.anchorPoint = CGPoint(x: 0.5, y: 22 / NimbusArt.side)
+        stage.position = CGPoint(x: side / 2, y: side * 22 / NimbusArt.side)
+        for l in leaving + [look].compactMap({ $0 }) {
+            l.layer.setAffineTransform(CGAffineTransform(scaleX: side / l.side, y: side / l.side))
+        }
+    }
+
+    // MARK: Changement d'humeur
+
+    /// Les yeux se ferment, la couleur passe de l'une à l'autre, les yeux se rouvrent.
+    private func morph(from old: Look, to new: Look) {
+        leaving.append(old)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [weak self] in
+            old.layer.removeFromSuperlayer()
+            self?.leaving.removeAll { $0.layer === old.layer }
+        }
+        let out = CABasicAnimation(keyPath: "opacity")
+        out.fromValue = 1
+        out.toValue = 0
+        out.duration = 0.34
+        out.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        old.layer.opacity = 0
+        old.layer.add(out, forKey: "leave")
+        once(old.eyes, "transform.scale.y", [1, 0.08, 0.08], at: [0, 0.4, 1], seconds: 0.34)
+        once(old.eyes, "opacity", [1, 1, 0, 0], at: [0, 0.35, 0.45, 1], seconds: 0.34)
+        once(new.eyes, "transform.scale.y", [0.08, 0.08, 1], at: [0, 0.45, 1], seconds: 0.36)
+        once(stage, "transform.scale.y", [1, 0.93, 1.03, 1], at: [0, 0.35, 0.7, 1], seconds: 0.46)
+        once(stage, "transform.scale.x", [1, 1.05, 0.985, 1], at: [0, 0.35, 0.7, 1], seconds: 0.46)
+        CATransaction.commit()
+    }
+
+    private func once(_ layer: CALayer, _ key: String, _ values: [CGFloat], at times: [NSNumber], seconds: CFTimeInterval) {
+        let a = CAKeyframeAnimation(keyPath: key)
+        a.values = values
+        a.keyTimes = times
+        a.duration = seconds
+        a.timingFunctions = values.dropFirst().map { _ in CAMediaTimingFunction(name: .easeInEaseOut) }
+        layer.add(a, forKey: "once-" + key)
+    }
+
+    /// Animations réduites, ou fenêtre à l'arrière : un fondu court, sans mouvement.
+    private func fade() {
+        let t = CATransition()
+        t.type = .fade
+        t.duration = 0.15
+        layer?.add(t, forKey: "fade")
     }
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        built = nil
+        look?.layer.removeFromSuperlayer()
+        look = nil
         needsLayout = true
     }
 
     // MARK: Construction
 
-    private func build() {
-        let s = min(bounds.width, bounds.height)
+    private func build(side s: CGFloat, reacts: Bool) -> Look {
+        let look = Look(mood: mood, side: s)
         let k = s / NimbusArt.side
         let scale = window?.backingScaleFactor ?? 2
         let pixels = Int(s * scale)
@@ -85,21 +157,8 @@ private final class NimbusNSView: NSView {
         let cloud = NimbusArt.cloud.copy(using: &flip)!
         let square = CGRect(x: 0, y: 0, width: s, height: s)
 
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-
-        stage.sublayers?.forEach { $0.removeFromSuperlayer() }
-        stage.frame = square
-
-        if style == .gelee {
-            let shadow = CALayer()
-            shadow.frame = square
-            shadow.contents = NimbusArt.image(pixelsWide: pixels) { ctx, _ in
-                NimbusArt.glow(ctx, x: 52, y: 91, rx: 34, ry: 7, NimbusArt.jelly(mood)[1], 0.55)
-            }
-            stage.addSublayer(shadow)
-        }
+        look.layer.bounds = square
+        look.layer.anchorPoint = .zero
 
         // Deux étages : la réaction à l'arrivée, puis le mouvement de repos. Pivot sous le nuage.
         let reaction = CALayer(), idle = CALayer()
@@ -108,61 +167,49 @@ private final class NimbusNSView: NSView {
             l.anchorPoint = CGPoint(x: 0.5, y: 22 / NimbusArt.side)
             l.position = CGPoint(x: s / 2, y: s * 22 / NimbusArt.side)
         }
-        stage.addSublayer(reaction)
+        look.layer.addSublayer(reaction)
         reaction.addSublayer(idle)
 
-        switch style {
-        case .perle:
-            let color = NimbusArt.color(NimbusArt.pearl(mood)[1])
-            let halo = CAShapeLayer()
-            halo.frame = square
-            halo.path = cloud
-            halo.fillColor = color
-            halo.shadowPath = cloud
-            halo.shadowColor = color
-            halo.shadowOffset = .zero
-            halo.shadowRadius = 9 * k
-            halo.shadowOpacity = 1
-            halo.opacity = 0.7
-            halo.add(loop("opacity", from: 0.45, to: 0.9, seconds: 1.9), forKey: "pulse")
-            idle.addSublayer(halo)
+        let color = NimbusArt.color(NimbusArt.pearl(mood)[1])
+        let halo = CAShapeLayer()
+        halo.frame = square
+        halo.path = cloud
+        halo.fillColor = color
+        halo.shadowPath = cloud
+        halo.shadowColor = color
+        halo.shadowOffset = .zero
+        halo.shadowRadius = 9 * k
+        halo.shadowOpacity = 1
+        halo.opacity = 0.7
+        halo.add(loop("opacity", from: 0.45, to: 0.9, seconds: 1.9), forKey: "pulse")
+        idle.addSublayer(halo)
 
-            let body = masked(square, cloud)
-            let region = CGRect(x: -30, y: -30, width: 164, height: 164)
-            let sheen = CALayer()
-            sheen.bounds = CGRect(x: 0, y: 0, width: region.width * k, height: region.height * k)
-            sheen.position = CGPoint(x: 52 * k, y: s - 52 * k)
-            sheen.contents = NimbusArt.image(pixelsWide: Int(region.width * k * scale), region: region) { ctx, _ in
-                NimbusArt.pearlSheen(ctx, mood)
-            }
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            spin.toValue = -2 * Double.pi
-            spin.duration = 12
-            spin.repeatCount = .infinity
-            spin.isRemovedOnCompletion = false
-            sheen.add(spin, forKey: "spin")
-            body.addSublayer(sheen)
-            let light = CALayer()
-            light.frame = square
-            light.contents = NimbusArt.image(pixelsWide: pixels) { ctx, _ in NimbusArt.pearlHighlight(ctx) }
-            body.addSublayer(light)
-            idle.addSublayer(body)
-            idle.add(loop("transform.translation.y", from: -1.8 * k, to: 2.4 * k, seconds: 1.8), forKey: "float")
-
-        case .gelee:
-            let body = CALayer()
-            body.frame = square
-            body.contents = NimbusArt.image(pixelsWide: pixels) { ctx, px in
-                NimbusArt.jellyBody(ctx, mood, pixels: px)
-            }
-            idle.addSublayer(body)
-            idle.add(frames("transform.scale.x", [1, 1.06, 0.96, 1.02, 1], seconds: 2.8), forKey: "wx")
-            idle.add(frames("transform.scale.y", [1, 0.93, 1.05, 0.98, 1], seconds: 2.8), forKey: "wy")
+        let body = masked(square, cloud)
+        let region = CGRect(x: -30, y: -30, width: 164, height: 164)
+        let sheen = CALayer()
+        sheen.bounds = CGRect(x: 0, y: 0, width: region.width * k, height: region.height * k)
+        sheen.position = CGPoint(x: 52 * k, y: s - 52 * k)
+        sheen.contents = NimbusArt.image(pixelsWide: Int(region.width * k * scale), region: region) { ctx, _ in
+            NimbusArt.pearlSheen(ctx, mood)
         }
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = 0
+        spin.toValue = -2 * Double.pi
+        spin.duration = 12
+        spin.repeatCount = .infinity
+        spin.isRemovedOnCompletion = false
+        spin.beginTime = Self.sharedStart
+        sheen.add(spin, forKey: "spin")
+        body.addSublayer(sheen)
+        let light = CALayer()
+        light.frame = square
+        light.contents = NimbusArt.image(pixelsWide: pixels) { ctx, _ in NimbusArt.pearlHighlight(ctx) }
+        body.addSublayer(light)
+        idle.addSublayer(body)
+        idle.add(loop("transform.translation.y", from: -1.8 * k, to: 2.4 * k, seconds: 1.8), forKey: "float")
 
         // Visage
-        let eyes = CALayer()
+        let eyes = look.eyes
         eyes.frame = square
         for feature in NimbusArt.face(mood) {
             let path = feature.path.copy(using: &flip)!
@@ -191,6 +238,7 @@ private final class NimbusNSView: NSView {
             eyes.add(loop("transform.translation.x", from: -4 * k, to: 4 * k, seconds: 1.3), forKey: "look")
         }
         idle.addSublayer(eyes)
+        guard reacts else { return look }
 
         // Réaction de quelques secondes quand l'humeur arrive, puis retour au calme.
         switch mood {
@@ -209,7 +257,11 @@ private final class NimbusNSView: NSView {
         case .calm, .waiting:
             break
         }
+        return look
     }
+
+    /// Même départ pour les mouvements de repos : l'ancien et le nouveau nuage restent superposés.
+    private static let sharedStart: CFTimeInterval = 1
 
     private func masked(_ frame: CGRect, _ path: CGPath) -> CALayer {
         let layer = CALayer()
@@ -230,6 +282,7 @@ private final class NimbusNSView: NSView {
         a.repeatCount = .infinity
         a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         a.isRemovedOnCompletion = false
+        a.beginTime = Self.sharedStart
         return a
     }
 
@@ -245,6 +298,8 @@ private final class NimbusNSView: NSView {
 
     // Arrêt et reprise sans saut.
     private func freeze() {
+        leaving.forEach { $0.layer.removeFromSuperlayer() }
+        leaving = []
         let now = stage.convertTime(CACurrentMediaTime(), from: nil)
         stage.speed = 0
         stage.timeOffset = now

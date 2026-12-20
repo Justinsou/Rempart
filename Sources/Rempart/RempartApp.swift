@@ -16,7 +16,7 @@ enum Tab: String, CaseIterable, Identifiable {
 
 /// Les feuilles de la fenêtre principale.
 enum AppSheet: String, Identifiable {
-    case add, health, history, profile, contact, settings
+    case add, health, history, profile, contact, settings, support
     var id: String { rawValue }
 }
 
@@ -44,13 +44,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         MainActor.assumeIsolated {
             _ = RulesStore.shared
-            AppBlocker.shared.start()
-            WebBlocker.shared.start()
+            if !TestMode.isOn {
+                AppBlocker.shared.start()
+                WebBlocker.shared.start()
+                PauseNotifier.askPermission()
+            }
             ApprovalService.shared.start()
             SystemHealth.shared.refresh()
             MascotIcons.shared.start()
             Task { await SiteIcons.shared.prefetch(RulesStore.shared.sites.map(\.domain)) }
-            PauseNotifier.askPermission()
             for w in NSApp.windows where w.identifier?.rawValue.contains("main") == true {
                 WindowKeepAlive.shared.watch(w)
             }
@@ -99,6 +101,12 @@ struct RempartApp: App {
                     AppRouter.shared.sheet = .settings
                 }
                 .keyboardShortcut(",")
+            }
+            CommandGroup(after: .appSettings) {
+                Button("Soutenir Immerseal…") {
+                    AppRouter.shared.showMain(tab: AppRouter.shared.tab)
+                    AppRouter.shared.sheet = .support
+                }
             }
             CommandGroup(replacing: .appTermination) {
                 Button("Quitter Immerseal…") { QuitGuard.shared.requestQuit() }

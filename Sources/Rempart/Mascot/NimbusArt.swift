@@ -8,19 +8,6 @@ import UIKit
 // le Dock, la barre des menus et le script qui fabrique l'icône (scripts/make-icon.swift).
 // Ne rien importer d'autre ici : le script compile ce fichier seul.
 
-enum MascotStyle: String, CaseIterable, Identifiable {
-    case perle, gelee
-    static let defaultsKey = "mascotStyle"
-    var id: String { rawValue }
-    var name: String { self == .perle ? "Perle" : "Gelée" }
-    var detail: String { self == .perle ? "Nacre irisée qui tourne lentement" : "Translucide et moelleux" }
-
-    /// Perle tant que rien d'autre n'a été choisi.
-    static var current: MascotStyle {
-        MascotStyle(rawValue: UserDefaults.standard.string(forKey: defaultsKey) ?? "") ?? .perle
-    }
-}
-
 enum MascotMood: String, CaseIterable, Identifiable {
     case calm, pause, waiting, blocked, broken
     var id: String { rawValue }
@@ -77,17 +64,6 @@ enum NimbusArt {
         case .waiting: [0xD6FFF2, 0x5EE7D0, 0x5A9DFF, 0xC4A5FF]
         case .blocked: [0xFFD6E8, 0xFF5D9E, 0x8E5BFF, 0xFF9A7A]
         case .broken: [0xE6E6EE, 0xA9A9C0, 0x7C829C, 0xC9BFD0]
-        }
-    }
-
-    /// Gelée : haut, bas, puis les deux teintes du fond d'icône.
-    static func jelly(_ mood: MascotMood) -> [UInt32] {
-        switch mood {
-        case .calm: [0xA9D6FF, 0x3F8FEA, 0xEEF6FF, 0xCFE4FB]
-        case .pause: [0xFFD08A, 0xFF7A45, 0xFFF7EA, 0xFFE2C4]
-        case .waiting: [0xA5F0E2, 0x1FB5B0, 0xECFFFB, 0xC6EFE9]
-        case .blocked: [0xFFB3D1, 0xE0447F, 0xFFF0F6, 0xFBD3E4]
-        case .broken: [0xD3D6E0, 0x8B90A6, 0xF4F5F8, 0xDDE0E8]
         }
     }
 
@@ -158,38 +134,6 @@ enum NimbusArt {
         glow(ctx, x: 42, y: 30, rx: 20, ry: 11, 0xFFFFFF)
     }
 
-    /// `pixels` = pixels par unité : les ombres Core Graphics ignorent la transformation courante.
-    static func jellyBody(_ ctx: CGContext, _ mood: MascotMood, pixels: CGFloat) {
-        let c = jelly(mood)
-        ctx.saveGState()
-        ctx.addPath(cloud)
-        ctx.clip()
-        ctx.setAlpha(0.94)
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        ctx.drawLinearGradient(gradient([color(c[0]), color(c[1])]), start: CGPoint(x: 52, y: 20),
-                               end: CGPoint(x: 52, y: 86), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-        // Bord plus dense, comme de la gélatine : ombre intérieure.
-        ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: 12 * pixels, color: color(c[1]))
-        ctx.addRect(CGRect(x: -40, y: -40, width: 184, height: 184))
-        ctx.addPath(cloud)
-        ctx.setFillColor(color(c[1]))
-        ctx.fillPath(using: .evenOdd)
-        ctx.restoreGState()
-        glow(ctx, x: 54, y: 77, rx: 32, ry: 13, c[0])
-        ctx.endTransparencyLayer()
-        ctx.restoreGState()
-        // Reflets
-        ctx.saveGState()
-        ctx.translateBy(x: 43, y: 31)
-        ctx.rotate(by: -18 * .pi / 180)
-        ctx.setFillColor(color(0xFFFFFF, 0.9))
-        ctx.fillEllipse(in: CGRect(x: -15, y: -5.5, width: 30, height: 11))
-        ctx.restoreGState()
-        ctx.setFillColor(color(0xFFFFFF, 0.85))
-        ctx.fillEllipse(in: CGRect(x: 73, y: 39, width: 7, height: 7))
-    }
-
     static func drawFace(_ ctx: CGContext, _ mood: MascotMood, color: CGColor = ink, weight: CGFloat = 1) {
         ctx.setLineCap(.round)
         ctx.setFillColor(color)
@@ -222,54 +166,43 @@ enum NimbusArt {
     }
 
     /// Icône complète (Dock, Finder), sur la grille macOS. `lift` soulève le nuage.
-    static func appIcon(_ style: MascotStyle, _ mood: MascotMood, pixels: Int, lift: CGFloat = 0) -> CGImage {
+    static func appIcon(_ mood: MascotMood, pixels: Int, lift: CGFloat = 0) -> CGImage {
         image(pixelsWide: pixels) { ctx, k in
             let inset = side * 100 / 1024
             let tile = CGRect(x: inset, y: inset, width: side - 2 * inset, height: side - 2 * inset)
             let radius = side * 185 / 1024
             ctx.addPath(CGPath(roundedRect: tile, cornerWidth: radius, cornerHeight: radius, transform: nil))
             ctx.clip()
-            let background = style == .perle
-                ? [color(0x1D1440), color(0x070418)]
-                : [color(jelly(mood)[2]), color(jelly(mood)[3])]
-            ctx.drawLinearGradient(gradient(background), start: CGPoint(x: 52, y: tile.minY),
+            ctx.drawLinearGradient(gradient([color(0x1D1440), color(0x070418)]), start: CGPoint(x: 52, y: tile.minY),
                                    end: CGPoint(x: 52, y: tile.maxY), options: [])
             ctx.translateBy(x: 52, y: 54)
             ctx.scaleBy(x: 0.9, y: 0.9)
             ctx.translateBy(x: -52, y: -52)
-            if style == .gelee { glow(ctx, x: 52, y: 90, rx: 34, ry: 7, jelly(mood)[1], 0.5) }
             ctx.translateBy(x: 0, y: -lift)
-            switch style {
-            case .perle:
-                ctx.saveGState()
-                ctx.setShadow(offset: .zero, blur: 14 * k, color: color(pearl(mood)[1], 0.85))
-                ctx.addPath(cloud)
-                ctx.setFillColor(color(pearl(mood)[1]))
-                ctx.fillPath()
-                ctx.restoreGState()
-                ctx.saveGState()
-                ctx.addPath(cloud)
-                ctx.clip()
-                pearlSheen(ctx, mood)
-                pearlHighlight(ctx)
-                ctx.restoreGState()
-            case .gelee:
-                jellyBody(ctx, mood, pixels: k * 0.8)
-            }
+            ctx.saveGState()
+            ctx.setShadow(offset: .zero, blur: 14 * k, color: color(pearl(mood)[1], 0.85))
+            ctx.addPath(cloud)
+            ctx.setFillColor(color(pearl(mood)[1]))
+            ctx.fillPath()
+            ctx.restoreGState()
+            ctx.saveGState()
+            ctx.addPath(cloud)
+            ctx.clip()
+            pearlSheen(ctx, mood)
+            pearlHighlight(ctx)
+            ctx.restoreGState()
             drawFace(ctx, mood)
         }
     }
 
     #if canImport(AppKit)
     /// Petit nuage sans fond pour la barre des menus (20 × 15 points).
-    static func menuImage(_ style: MascotStyle, _ mood: MascotMood, lift: CGFloat = 0) -> NSImage {
+    static func menuImage(_ mood: MascotMood, lift: CGFloat = 0) -> NSImage {
         let region = CGRect(x: 10, y: 13, width: 84, height: 74)
         let size = NSSize(width: 20, height: 20 * region.height / region.width)
         let cg = image(pixelsWide: Int(size.width) * 3, region: region) { ctx, _ in
             ctx.translateBy(x: 0, y: -lift)
-            let stops = style == .perle
-                ? [color(pearl(mood)[0]), color(pearl(mood)[1]), color(pearl(mood)[2])]
-                : [color(jelly(mood)[0]), color(jelly(mood)[1])]
+            let stops = pearl(mood).prefix(3).map { color($0) }
             ctx.saveGState()
             ctx.addPath(cloud)
             ctx.clip()
@@ -288,4 +221,25 @@ enum NimbusArt {
         return image
     }
     #endif
+}
+
+/// Grain très léger posé sur les grands dégradés : il casse les bandes visibles sur les fonds sombres.
+/// Autant de points clairs que foncés, pour que la couleur du fond ne change pas.
+enum Grain {
+    static let tile: CGImage = {
+        let side = 128
+        var seed: UInt32 = 0x9E3779B9
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        for i in 0..<(side * side) {
+            seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5
+            let alpha = UInt8(seed % 10)
+            let tone = seed & 0x8000 == 0 ? 0 : alpha   // blanc ou noir, alpha déjà multiplié
+            pixels[i * 4] = tone; pixels[i * 4 + 1] = tone; pixels[i * 4 + 2] = tone; pixels[i * 4 + 3] = alpha
+        }
+        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4,
+                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: CGDataProvider(data: Data(pixels) as CFData)!, decode: nil,
+                       shouldInterpolate: false, intent: .defaultIntent)!
+    }()
 }

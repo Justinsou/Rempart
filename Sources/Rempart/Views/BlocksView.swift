@@ -22,18 +22,21 @@ struct BlocksView: View {
                 HStack(alignment: .top, spacing: 14) {
                     column("Apps", empty: "Aucune app bloquée", count: store.apps.count) {
                         ForEach(store.apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { app in
-                            BlockedAppRow(app: app)
+                            BlockedAppRow(app: app).transition(Motion.row)
                         }
                     }
                     column("Sites", empty: "Aucun site bloqué", count: store.sites.count) {
-                        ForEach(store.sites) { SiteRow(site: $0) }
+                        ForEach(store.sites) { SiteRow(site: $0).transition(Motion.row) }
                     }
                 }
+                .motion(Motion.move, value: store.apps.map(\.bundleID) + store.sites.map(\.domain))
             }
             .frame(maxWidth: 720)
             .padding(24)
+            .padding(.bottom, 40)   // La dernière ligne remonte au-dessus du message « Annuler ».
             .frame(maxWidth: .infinity)
         }
+        .modifier(FlashBar(active: router.sheet == nil))
     }
 
     private func column<Rows: View>(_ title: String, empty: String, count: Int,
@@ -63,7 +66,7 @@ private struct BlockedAppRow: View {
         } trailing: {
             RuleButton(key: app.key, name: app.name, listed: true,
                        canRemove: store.canRemoveApp(app.bundleID),
-                       onAdd: {}, onRemove: { store.toggleApp(app) })
+                       onAdd: { store.toggleApp(app) }, onRemove: { store.toggleApp(app) })
         }
     }
 }
@@ -73,13 +76,15 @@ struct SiteRow: View {
     let site: BlockedSite
 
     var body: some View {
+        // Noté avant le retrait : « Annuler » remet le site où il était.
+        let place = store.sites.firstIndex { $0.domain == site.domain }
         ListRow(title: site.domain,
                 subtitle: store.unlockEnd(for: site.key).map { "En pause jusqu'à \(Fmt.time($0))" }) {
             SiteLogo(domain: site.domain, size: 30)
         } trailing: {
             RuleButton(key: site.key, name: site.domain, listed: true,
                        canRemove: store.canRemoveSite(site.domain),
-                       onAdd: {}, onRemove: { store.removeSite(site) })
+                       onAdd: { store.addSite(site.domain, at: place) }, onRemove: { store.removeSite(site) })
         }
     }
 }
@@ -113,11 +118,7 @@ struct AddSheet: View {
     enum Kind { case apps, sites }
 
     private var available: [InstalledApp] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return apps.filter { app in
-            !store.isAppListed(app.bundleID)
-                && (q.isEmpty || app.searchTerms.contains { $0.localizedCaseInsensitiveContains(q) })
-        }
+        InstalledApp.search(apps.filter { !store.isAppListed($0.bundleID) }, query)
     }
 
     var body: some View {
@@ -134,10 +135,12 @@ struct AddSheet: View {
                     TextField("Rechercher une app", text: $query).glassField()
                     ScrollView {
                         LazyVStack(spacing: 4) {
-                            ForEach(available) { AppRow(app: $0) }
+                            ForEach(available) { AppRow(app: $0).transition(Motion.row) }
                         }
-                        .padding(.vertical, 4)
+                        .motion(Motion.move, value: store.apps.count)
+                        .padding(.vertical, 12)
                     }
+                    .softEdges()
                     .overlay {
                         if loading {
                             ProgressView("Recherche des apps…")
@@ -149,13 +152,14 @@ struct AddSheet: View {
                     AddSiteField(input: $siteInput)
                     if siteInput.trimmingCharacters(in: .whitespaces).isEmpty {
                         Text("Suggestions").font(.caption).faded().frame(maxWidth: .infinity, alignment: .leading)
-                        ScrollView { SuggestionChips(showListed: false).padding(.bottom, 8) }
+                        ScrollView { SuggestionChips(showListed: false).padding(.vertical, 10) }.softEdges(10)
                     }
                     Spacer(minLength: 0)
                 }
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
+        .modifier(FlashBar())
         .modifier(BlockConfirmAlert(active: true))
         .task {
             // Les suggestions sont une liste fixe : les demander ne dit rien de toi.
@@ -215,7 +219,7 @@ struct AddSiteField: View {
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(HoverStyle())
                             .accessibilityLabel("Bloquer \(match.name)")
                         }
                     }
@@ -266,11 +270,13 @@ struct SuggestionChips: View {
                     HStack(spacing: 6) {
                         SiteLogo(domain: s.domain, size: 18)
                         Text(s.name)
-                        if on { Image(systemName: "checkmark") }
+                        if on { Image(systemName: "checkmark").transition(Motion.popIn) }
                     }
                 }
+                .transition(Motion.row)
             }
         }
+        .motion(Motion.move, value: store.sites.count)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

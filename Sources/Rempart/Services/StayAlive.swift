@@ -38,7 +38,7 @@ struct KeepAliveWindow: NSViewRepresentable {
     }
 }
 
-/// Quitter Immerseal demande une confirmation + 30 secondes d'attente.
+/// Quitter Immerseal demande 30 secondes d'attente, puis de maintenir le bouton.
 @MainActor
 final class QuitGuard: ObservableObject {
     static let shared = QuitGuard()
@@ -74,9 +74,17 @@ final class QuitGuard: ObservableObject {
     func confirm() {
         guard countdown <= 0 else { return }
         timer?.invalidate()
-        allowOnce = true
         isPresented = false
-        NSApp.terminate(nil)
+        Task {
+            // macOS refuse de quitter tant qu'une feuille est attachée : on attend qu'elle soit repliée.
+            for _ in 0..<40 where NSApp.windows.contains(where: { $0.attachedSheet != nil }) {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            allowOnce = true
+            NSApp.terminate(nil)
+            // Toujours là : l'autorisation ne doit pas servir plus tard sans attente.
+            allowOnce = false
+        }
     }
 
     private static var isSystemShutdown: Bool {
@@ -117,15 +125,17 @@ struct QuitConfirmSheet: View {
             ProgressView(value: Double(QuitGuard.waitSeconds - quitGuard.countdown),
                          total: Double(QuitGuard.waitSeconds))
                 .tint(.white)
-            Text(quitGuard.countdown > 0 ? "Encore \(quitGuard.countdown) s avant de pouvoir quitter" : "Tu peux confirmer")
+                .motion(.linear(duration: 1), value: quitGuard.countdown)
+            Text(quitGuard.countdown > 0 ? "Encore \(quitGuard.countdown) s avant de pouvoir quitter" : "Maintiens le bouton ou la barre d'espace")
                 .font(.callout.monospacedDigit())
+                .contentTransition(Motion.reduced ? .identity : .numericText(countsDown: true))
+                .motion(Motion.enter, value: quitGuard.countdown)
                 .faded()
             Button("Rester protégé") { quitGuard.cancel() }
                 .buttonStyle(PrimaryPill(tint: Ambiance.broken.color, wide: true))
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 4)
-            Button("Quitter quand même") { quitGuard.confirm() }
-                .buttonStyle(GlassPill())
+            HoldButton(title: "Maintenir pour quitter") { quitGuard.confirm() }
                 .disabled(quitGuard.countdown > 0)
         }
         .padding(28)

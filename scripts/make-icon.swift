@@ -1,13 +1,13 @@
 import AppKit
 
-// Icône de l'app : Nimbus en Perle, au repos.
+// Icône de l'app : Nimbus au repos.
 // Compilé par build-app.sh avec Sources/Rempart/Mascot/NimbusArt.swift, pour un dessin identique à l'app.
 // Usage : make-icon <sortie.iconset>
 let out = CommandLine.arguments[1]
 try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
 
 func render(_ px: Int) -> Data {
-    NSBitmapImageRep(cgImage: NimbusArt.appIcon(.perle, .calm, pixels: px))
+    NSBitmapImageRep(cgImage: NimbusArt.appIcon(.calm, pixels: px))
         .representation(using: .png, properties: [:])!
 }
 

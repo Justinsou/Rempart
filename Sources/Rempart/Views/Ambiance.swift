@@ -18,6 +18,9 @@ enum Ambiance: Equatable {
         }
     }
 
+    /// Feuilles : un cran plus clair que la fenêtre, parce qu'une ombre ne se voit pas sur un fond sombre.
+    static let sheet = Color(hex: 0x37328A)
+
     static let tide = Color(hex: 0x984F08)
 
     init(_ mood: MascotMood) {
@@ -49,10 +52,11 @@ struct LivingGlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.controlActiveState) private var activeState
 
-    private var paused: Bool { reduceMotion || activeState == .inactive }
+    private var paused: Bool { reduceMotion || Motion.reduced || activeState == .inactive }
 
     var body: some View {
         HaloLayers(first: NSColor(ambiance.glows.0), second: NSColor(ambiance.glows.1), paused: paused)
+            .overlay { Image(decorative: Grain.tile, scale: 2).resizable(resizingMode: .tile) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -79,6 +83,8 @@ private final class HaloView: NSView {
         (CGPoint(x: 0.96, y: 0.08), CGPoint(x: 0.64, y: 0.40), 23, 0.52),
         (CGPoint(x: 0.22, y: 0.02), CGPoint(x: 0.80, y: 0.16), 29, 0.30)
     ]
+    private static let falloff: [(at: NSNumber, light: CGFloat)] =
+        [(0, 1), (0.2, 0.9), (0.4, 0.65), (0.6, 0.35), (0.8, 0.1), (1, 0)]
     private let stage = CALayer()
     private let halos = paths.map { _ in CAGradientLayer() }
     private var laidOut = CGSize.zero
@@ -94,6 +100,7 @@ private final class HaloView: NSView {
         layer?.addSublayer(stage)
         for halo in halos {
             halo.type = .radial
+            halo.locations = Self.falloff.map(\.at)
             halo.startPoint = CGPoint(x: 0.5, y: 0.5)
             halo.endPoint = CGPoint(x: 1, y: 1)
             stage.addSublayer(halo)
@@ -110,7 +117,8 @@ private final class HaloView: NSView {
         CATransaction.setAnimationDuration(0.8)
         for (i, halo) in halos.enumerated() {
             let color = i == 1 ? second : first
-            halo.colors = [color.cgColor, color.withAlphaComponent(0).cgColor]
+            // La lumière s'éteint en courbe : deux points seulement laisseraient un bord visible.
+            halo.colors = Self.falloff.map { color.withAlphaComponent(color.alphaComponent * $0.light).cgColor }
         }
         CATransaction.commit()
     }
@@ -174,7 +182,6 @@ extension Color {
 struct AmbientBackground: View {
     let ambiance: Ambiance
     var tide: Double?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { g in
@@ -190,8 +197,8 @@ struct AmbientBackground: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         }
         .ignoresSafeArea()
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.8), value: ambiance)
-        .animation(reduceMotion ? nil : .linear(duration: 1), value: tide)
+        .motion(.easeInOut(duration: 0.8), value: ambiance)
+        .motion(.linear(duration: 1), value: tide)
         .accessibilityHidden(true)
     }
 }
@@ -221,6 +228,18 @@ extension View {
             .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
+    /// Une liste qui défile s'efface à ses bords au lieu d'être coupée net.
+    /// Un masque, pas une couleur posée dessus : il marche sur n'importe quel fond.
+    func softEdges(_ length: CGFloat = 12, bottom: Bool = true) -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: length)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom ? length : 0)
+            }
+        }
+    }
+
     /// Texte secondaire sur fond coloré.
     func faded() -> some View { foregroundStyle(.white.opacity(0.84)) }
 }
@@ -238,6 +257,7 @@ struct PrimaryPill: ButtonStyle {
         let tint: Color
         let wide: Bool
         @Environment(\.isEnabled) private var enabled
+        @State private var hovered = false
         var body: some View {
             configuration.label
                 .font(.system(size: 14, weight: .semibold))
@@ -245,8 +265,12 @@ struct PrimaryPill: ButtonStyle {
                 .padding(.horizontal, 22).padding(.vertical, 10)
                 .frame(maxWidth: wide ? .infinity : nil)
                 .background(enabled ? Color.white : .white.opacity(0.14), in: Capsule())
-                .opacity(configuration.isPressed ? 0.8 : 1)
+                .opacity(configuration.isPressed ? 0.82 : hovered && enabled ? 0.92 : 1)
                 .contentShape(Capsule())
+                .onHover { hovered = $0 }
+                .fading(Motion.press, value: hovered)
+                .pressed(configuration.isPressed)
+                .fading(Motion.enter, value: enabled)
         }
     }
 }
@@ -262,14 +286,18 @@ struct GlassPill: ButtonStyle {
         let configuration: Configuration
         let small: Bool
         @Environment(\.isEnabled) private var enabled
+        @State private var hovered = false
         var body: some View {
             configuration.label
                 .font(.system(size: small ? 12 : 13, weight: .medium))
                 .foregroundStyle(.white.opacity(enabled ? 1 : 0.4))
                 .padding(.horizontal, small ? 11 : 16).padding(.vertical, small ? 5 : 8)
-                .background(.white.opacity(configuration.isPressed ? 0.28 : 0.14), in: Capsule())
+                .background(.white.opacity(configuration.isPressed ? 0.28 : hovered && enabled ? 0.21 : 0.14), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
                 .contentShape(Capsule())
+                .onHover { hovered = $0 }
+                .pressed(configuration.isPressed)
+                .fading(Motion.press, value: hovered)
         }
     }
 }
@@ -279,6 +307,8 @@ struct Chip<Label: View>: View {
     let selected: Bool
     let action: () -> Void
     @ViewBuilder var label: Label
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
 
     var body: some View {
         Button(action: action) {
@@ -286,11 +316,14 @@ struct Chip<Label: View>: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(selected ? Ambiance.calm.color : .white)
                 .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(selected ? Color.white : .white.opacity(0.1), in: Capsule())
+                .background(selected ? Color.white : .white.opacity(hovered && enabled ? 0.2 : 0.1), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(selected ? 0 : 0.34), lineWidth: 0.5))
                 .contentShape(Capsule())
+                .onHover { hovered = $0 }
+                .fading(Motion.press, value: selected)
+                .fading(Motion.press, value: hovered)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

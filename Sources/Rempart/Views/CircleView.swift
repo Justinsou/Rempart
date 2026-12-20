@@ -26,7 +26,7 @@ struct CircleView: View {
                 // Sans mes coordonnées, c'est la seule chose à faire ici : en premier.
                 if !store.profileComplete { profileCard }
 
-                ForEach(store.contacts) { contactRow($0) }
+                ForEach(store.contacts) { contactRow($0).transition(Motion.row) }
 
                 if store.contacts.isEmpty && store.profileComplete {
                     Text("Personne pour l'instant. Sans proche, tu ne pourras rien débloquer.")
@@ -47,6 +47,7 @@ struct CircleView: View {
                         .padding(16)
                     }
             }
+            .motion(Motion.move, value: store.contacts.map(\.id))
             .frame(maxWidth: 560)
             .padding(24)
             .frame(maxWidth: .infinity)
@@ -71,12 +72,8 @@ struct CircleView: View {
             Button("Envoyer un test") { test(c) }
                 .buttonStyle(GlassPill(small: true))
                 .disabled(isMe)
-            Button { removing = c } label: {
-                Image(systemName: "trash").frame(width: 26, height: 24).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .faded()
-            .help("Retirer \(c.name)")
+            Button("Retirer") { removing = c }
+            .buttonStyle(GlassPill(small: true))
             .accessibilityLabel("Retirer \(c.name)")
         }
         .glassCard()
@@ -86,7 +83,7 @@ struct CircleView: View {
         ListRow(title: "Tes coordonnées",
                 subtitle: store.profileComplete ? store.ownHandles.joined(separator: " · ")
                     : "Ajoute ton courriel et ton numéro avant de choisir un proche.") {
-            Image(systemName: "person.crop.circle").font(.system(size: 22)).frame(width: 36)
+            Image(systemName: "person.crop.circle").font(.system(size: 22, weight: .light)).frame(width: 36)
         } trailing: {
             Button(store.profileComplete ? "Modifier" : "Compléter") { router.sheet = .profile }
                 .buttonStyle(GlassPill(small: true))
@@ -104,10 +101,12 @@ struct CircleView: View {
 }
 
 struct ContactSheet: View {
+    @EnvironmentObject var router: AppRouter
     var body: some View {
-        SheetFrame(title: "Ajouter un proche", height: 300) {
+        SheetFrame(title: "Ajouter un proche", height: 290, close: "Annuler") {
             Form {
-                AddContactFields()
+                // La fenêtre se ferme : le nouveau proche apparaît dans la liste, derrière.
+                AddContactFields(primary: true) { router.sheet = nil }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -131,7 +130,6 @@ struct ProfileSheet: View {
 struct ProfileSection: View {
     @EnvironmentObject var store: RulesStore
     @State private var input = ""
-    @State private var error: String?
     @State private var confirming = false
 
     private var value: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -153,16 +151,10 @@ struct ProfileSection: View {
                 }
             }
             HStack {
-                TextField("Mon courriel ou mon numéro", text: $input,
-                          prompt: Text(store.hasOwnEmail ? "+1 514 000 0000" : "toi@gmail.com"))
-                    .labelsHidden()
-                    .glassField()
-                    .onSubmit(ask)
-                    .onChange(of: input) { error = nil }
-                Button("Ajouter", action: ask).disabled(value.isEmpty)
-            }
-            if let error {
-                Label(error, systemImage: "exclamationmark.circle.fill").font(.caption).foregroundStyle(.red)
+                CheckedField(title: "Mon courriel ou mon numéro", text: $input,
+                             prompt: store.hasOwnEmail ? "+1 514 000 0000" : "toi@gmail.com", bare: true,
+                             problem: problem, submit: ask)
+                Button("Ajouter", action: ask).disabled(value.isEmpty || problem(value) != nil)
             }
         } footer: {
             Text("Elles restent sur ce Mac et ne servent qu'à t'empêcher d'être ton propre proche.")
@@ -177,15 +169,13 @@ struct ProfileSection: View {
         }
     }
 
+    private func problem(_ raw: String) -> String? {
+        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return "Entre un courriel ou un numéro valide." }
+        return store.isOwnHandle(raw) ? "Déjà enregistré." : nil
+    }
+
     private func ask() {
-        guard Handle.isEmail(value) || Handle.isPhone(value) else {
-            error = "Entre un courriel ou un numéro valide."
-            return
-        }
-        guard !store.isOwnHandle(value) else {
-            error = "Déjà enregistré."
-            return
-        }
+        guard !value.isEmpty, problem(value) == nil else { return }
         if store.onboarded { confirming = true } else if store.addOwnHandle(value) { input = "" }
     }
 }
@@ -194,31 +184,42 @@ struct AddContactFields: View {
     @EnvironmentObject var store: RulesStore
     @State private var name = ""
     @State private var handle = ""
-    @State private var error: String?
+    @FocusState private var nameFocused: Bool
+    /// Seule action de sa fenêtre. Pendant l'accueil, « Continuer » garde ce rôle.
+    var primary = false
+    var onAdded: () -> Void = {}
 
     private var ready: Bool {
-        !name.trimmingCharacters(in: .whitespaces).isEmpty && !handle.trimmingCharacters(in: .whitespaces).isEmpty
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+            && !handle.trimmingCharacters(in: .whitespaces).isEmpty && problem(handle) == nil
     }
 
     var body: some View {
         TextField("Prénom", text: $name, prompt: Text("Camille"))
-        TextField("Numéro ou e-mail iMessage", text: $handle, prompt: Text("+1 514 000 0000"))
-            .onSubmit(add)
+            .focused($nameFocused)
+            .onAppear { if primary { nameFocused = true } }
+        CheckedField(title: "Numéro ou courriel iMessage", text: $handle, prompt: "+1 514 000 0000",
+                     problem: problem, submit: add)
         HStack {
-            if let error {
-                Label(error, systemImage: "exclamationmark.circle.fill").font(.caption).foregroundStyle(.red)
-            }
             Spacer()
-            Button("Ajouter", action: add).disabled(!ready)
+            if primary {
+                Button("Ajouter ce proche", action: add).buttonStyle(PrimaryPill())
+                    .keyboardShortcut(.defaultAction).disabled(!ready)
+            } else {
+                Button("Ajouter", action: add).buttonStyle(GlassPill()).disabled(!ready)
+            }
         }
     }
 
+    private func problem(_ raw: String) -> String? {
+        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return "Entre un courriel ou un numéro valide." }
+        if store.isOwnHandle(raw) { return "Ce sont tes coordonnées. Choisis quelqu'un d'autre." }
+        return store.contacts.contains { Handle.same($0.handle, raw) } ? "Ce proche est déjà dans ta liste." : nil
+    }
+
     private func add() {
-        guard ready else { return }
-        switch store.addContact(name: name, handle: handle) {
-        case .added: name = ""; handle = ""; error = nil
-        case .invalid: error = "Entre un courriel ou un numéro valide."
-        case .ownHandle: error = "Ce sont tes coordonnées. Choisis quelqu'un d'autre."
-        }
+        guard ready, store.addContact(name: name, handle: handle) == .added else { return }
+        name = ""; handle = ""
+        onAdded()
     }
 }

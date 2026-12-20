@@ -70,6 +70,7 @@ final class ApprovalService: ObservableObject {
     }
 
     func canReadMessages() -> Bool {
+        if TestMode.isOn { return true }
         var db: OpaquePointer?
         guard sqlite3_open_v2(Self.messagesDBPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               let db else { return false }
@@ -138,6 +139,7 @@ final class ApprovalService: ObservableObject {
     }
 
     private func sendMessage(to handle: String, text: String) -> SendResult {
+        if TestMode.isOn { return .sent }   // rien ne part pendant un essai
         let h = handle.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
         let t = text.replacingOccurrences(of: "\\", with: "\\\\")
@@ -181,6 +183,7 @@ final class ApprovalService: ObservableObject {
 
     /// Cherche une réponse OUI/NON après la date de la demande, dans Messages.
     private func findDecision(for r: ApprovalRequest) -> String? {
+        if TestMode.isOn { return nil }
         let since = Int(r.created.timeIntervalSince1970) - 5
         let handle = r.replyTopic.lowercased()
             .replacingOccurrences(of: " ", with: "")

@@ -54,6 +54,21 @@
 			"path" = "../Sources/Rempart/Services/SiteCatalog.swift";
 			"sourceTree" = "SOURCE_ROOT";
 		};
+		"A1F0000000000000000000C1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"name" = "SupportInvite.swift";
+			"path" = "../Sources/Rempart/Services/SupportInvite.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A1F0000000000000000000C2" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A1F0000000000000000000C1";
+		};
+		"A1F0000000000000000000C3" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A1F0000000000000000000C1";
+		};
 		"831C4BAA8A44083A6434B892" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.xcconfig";
@@ -79,7 +94,7 @@
 		"4C17E318A451D8990A5C266E" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
-			"files" = ("D5C8AC1533EB44F269D489DA", "F4F9E8EE51B74F4426BCFB0A");
+			"files" = ("D5C8AC1533EB44F269D489DA", "F4F9E8EE51B74F4426BCFB0A", "A1F0000000000000000000C2");
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
 		"C9CC5554864EEFDF7D223ECC" = {
@@ -497,7 +512,7 @@
 		"793415F0B1BEC03F75AD3574" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
-			"files" = ("81FFE3D90154050ED446BE09");
+			"files" = ("81FFE3D90154050ED446BE09", "A1F0000000000000000000C3");
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
 		"698A25C7B2C44799FC2F9FC9" = {
@@ -568,7 +583,7 @@
 		};
 		"140C1F12FEEB2C52DFBEB2DA" = {
 			"isa" = "PBXGroup";
-			"children" = ("51AAF9DBCF1C573B12B329A5", "D077F244DEF8A70E5EA758BD");
+			"children" = ("51AAF9DBCF1C573B12B329A5", "D077F244DEF8A70E5EA758BD", "A1F0000000000000000000C1");
 			"name" = "Partagé avec le Mac";
 			"sourceTree" = "<group>";
 		};

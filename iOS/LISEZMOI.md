@@ -19,7 +19,26 @@ Ouvrir `Rempart.xcodeproj`. Le nom affiché se change à un seul endroit : [Conf
 - Chaque proche a 10 minutes pour répondre, puis la demande passe au suivant. Elle expire après 30 minutes.
 - Une pause dure au moins 15 minutes : c'est le minimum d'iOS.
 - Hors pause, on peut ajouter un blocage, pas en retirer.
+- On peut rebloquer avant la fin d'une pause, sans l'accord de personne.
 - Si iOS refuse de programmer la fin d'une pause, la pause ne s'ouvre pas.
+
+## Contribution volontaire
+
+L'app est gratuite et une contribution ne débloque rien. Trois achats intégrés uniques et un abonnement mensuel, dans `App/TipStore.swift` :
+
+| Identifiant | Type | Prix prévu |
+|---|---|---|
+| `com.rempart.app.contribution.petite` | Consommable | 2,99 $ |
+| `com.rempart.app.contribution.moyenne` | Consommable | 5,99 $ |
+| `com.rempart.app.contribution.grande` | Consommable | 12,99 $ |
+| `com.rempart.app.contribution.mensuelle` | Abonnement, 1 mois, groupe « Soutien » | 1,99 $ |
+
+- Le prix affiché vient toujours d'Apple. [Config/Contribution.storekit](Config/Contribution.storekit) sert seulement aux essais lancés depuis Xcode, sans vrai paiement.
+- Dans Réglages → Soutenir Immerseal, en tout temps. L'accueil le propose après 14 jours, jamais sur l'écran de blocage. « Plus tard » attend 90 jours, et une contribution arrête les rappels.
+- « Une fois » est choisi d'avance. « Chaque mois » n'apparaît que si Apple fournit l'abonnement : sans lui, l'app garde les montants uniques.
+- Risque : la règle 3.1.2(a) d'Apple demande qu'un abonnement apporte une valeur continue. Un soutien qui ne débloque rien peut être refusé. Dans ce cas, ne pas soumettre l'abonnement ; rien à changer dans le code.
+- Avant la mise en ligne, créer les quatre produits dans App Store Connect avec ces identifiants exacts, signer le contrat « Apps payantes » et mettre l'adresse de la politique de confidentialité dans `AppLinks.privacy` (`App/SupportView.swift`) : Apple l'exige à côté d'un abonnement.
+- L'app Mac ouvre une page web : mettre son adresse dans `CONTRIBUTION_URL`, au début de `scripts/build-app.sh`.
 
 ## Essayer sur un vrai iPhone
 

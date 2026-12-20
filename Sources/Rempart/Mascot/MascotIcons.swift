@@ -12,14 +12,14 @@ extension MascotMood {
     }
 }
 
-/// Icône du Dock et de la barre des menus : suit le style et l'humeur,
+/// Icône du Dock et de la barre des menus : suit l'humeur,
 /// fait un petit bond au changement, puis reste immobile.
 @MainActor
 final class MascotIcons: ObservableObject {
     static let shared = MascotIcons()
 
-    @Published private(set) var menuImage = NimbusArt.menuImage(.current, .calm)
-    private var shown: (MascotStyle, MascotMood)?
+    @Published private(set) var menuImage = NimbusArt.menuImage(.calm)
+    private var shown: MascotMood?
     private var watching = Set<AnyCancellable>()
     private var timer: Timer?
 
@@ -38,12 +38,12 @@ final class MascotIcons: ObservableObject {
     }
 
     private func refresh() {
-        let style = MascotStyle.current, mood = MascotMood.current
-        if let shown, shown.0 == style, shown.1 == mood { return }
+        let mood = MascotMood.current
+        if shown == mood { return }
         let first = shown == nil
-        shown = (style, mood)
+        shown = mood
         timer?.invalidate()
-        draw(style, mood, lift: 0)
+        draw(mood, lift: 0)
         guard !first, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         let start = Date()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 20, repeats: true) { [weak self] timer in
@@ -51,14 +51,14 @@ final class MascotIcons: ObservableObject {
                 let t = Date().timeIntervalSince(start)
                 if t >= 1.5 { timer.invalidate() }
                 let lift = t >= 1.5 ? 0 : abs(sin(t * .pi / 0.5)) * 9 * (1 - t / 1.5)
-                self?.draw(style, mood, lift: CGFloat(lift))
+                self?.draw(mood, lift: CGFloat(lift))
             }
         }
     }
 
-    private func draw(_ style: MascotStyle, _ mood: MascotMood, lift: CGFloat) {
-        menuImage = NimbusArt.menuImage(style, mood, lift: lift)
-        let icon = NimbusArt.appIcon(style, mood, pixels: 256, lift: lift)
+    private func draw(_ mood: MascotMood, lift: CGFloat) {
+        menuImage = NimbusArt.menuImage(mood, lift: lift)
+        let icon = NimbusArt.appIcon(mood, pixels: 256, lift: lift)
         NSApp.applicationIconImage = NSImage(cgImage: icon, size: NSSize(width: 128, height: 128))
     }
 }

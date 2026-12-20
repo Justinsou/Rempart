@@ -15,12 +15,11 @@
   svg{width:190px;height:190px;display:block;margin:0 auto 12px;animation:no 1.6s ease-in-out 3}
   @keyframes no{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
   .spin{transform-origin:52px 52px;animation:s 12s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-  .gelee .perle-only,.perle .gelee-only{display:none}
   h1{margin:0 0 10px;font-size:38px;font-weight:600;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
   p{margin:0;color:rgba(255,255,255,.84)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
-<body class="perle">
+<body>
 <div class="halo h1" aria-hidden="true"></div><div class="halo h2" aria-hidden="true"></div>
 <main>
   <svg viewBox="0 0 104 104" aria-hidden="true">
@@ -30,14 +29,11 @@
       <radialGradient id="b"><stop offset="0" stop-color="#ff5d9e"/><stop offset="1" stop-color="#ff5d9e" stop-opacity="0"/></radialGradient>
       <radialGradient id="c"><stop offset="0" stop-color="#8e5bff"/><stop offset="1" stop-color="#8e5bff" stop-opacity="0"/></radialGradient>
       <radialGradient id="d2"><stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient>
-      <linearGradient id="j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1"/><stop offset="1" stop-color="#e0447f"/></linearGradient>
     </defs>
     <g clip-path="url(#k)">
-      <g class="perle-only"><rect x="-30" y="-30" width="164" height="164" fill="#3a2870"/>
+      <g><rect x="-30" y="-30" width="164" height="164" fill="#3a2870"/>
         <g class="spin"><circle cx="30" cy="34" r="40" fill="url(#a)"/><circle cx="76" cy="36" r="40" fill="url(#b)"/><circle cx="70" cy="78" r="40" fill="url(#c)"/><circle cx="26" cy="74" r="40" fill="url(#d2)"/></g>
         <ellipse cx="42" cy="30" rx="15" ry="8" fill="#fff" opacity=".55"/></g>
-      <g class="gelee-only"><rect width="104" height="104" fill="url(#j)"/>
-        <ellipse cx="43" cy="31" rx="15" ry="5.5" fill="#fff" opacity=".9" transform="rotate(-18 43 31)"/><circle cx="76.5" cy="42.5" r="3.5" fill="#fff" opacity=".85"/></g>
     </g>
     <rect x="38" y="49.5" width="8" height="13" rx="4" fill="#14103a" transform="rotate(-62 42 56)"/>
     <rect x="59" y="49.5" width="8" height="13" rx="4" fill="#14103a" transform="rotate(62 63 56)"/>
@@ -46,8 +42,7 @@
   <p>Tu l'as bloqué à tête reposée.<br>Si c'est vraiment important, ouvre Immerseal et demande une pause.</p>
 </main>
 <script>
-  var parts = decodeURIComponent(location.hash.slice(1)).split('|');
-  if (parts[0]) { document.getElementById('d').textContent = parts[0]; }
-  if (parts[1] === 'gelee') { document.body.className = 'gelee'; }
+  var site = decodeURIComponent(location.hash.slice(1));
+  if (site) { document.getElementById('d').textContent = site; }
 </script>
 </body></html>

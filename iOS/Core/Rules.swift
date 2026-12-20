@@ -14,6 +14,15 @@ struct Contact: Codable, Identifiable, Hashable {
     static let delay: TimeInterval = 3600
     var usableAt: Date { added.addingTimeInterval(Self.delay) }
     func isUsable(_ now: Date) -> Bool { now >= usableAt }
+
+    /// Un courriel ou un numéro de téléphone complet.
+    static func isReachable(_ raw: String) -> Bool {
+        let handle = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isEmail = handle.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"#, options: .regularExpression) != nil
+        let isPhone = handle.filter(\.isNumber).count >= 7
+            && handle.allSatisfy { $0.isNumber || $0.isWhitespace || "+-().".contains($0) }
+        return isEmail || isPhone
+    }
 }
 
 struct Pause: Codable, Hashable {
@@ -84,10 +93,7 @@ struct AppData: Codable, Equatable {
     mutating func addContact(name: String, handle: String, now: Date) throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let handle = handle.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isEmail = handle.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"#, options: .regularExpression) != nil
-        let isPhone = handle.filter(\.isNumber).count >= 7
-            && handle.allSatisfy { $0.isNumber || $0.isWhitespace || "+-().".contains($0) }
-        guard !name.isEmpty, isEmail || isPhone else { throw RuleError.missingInfo }
+        guard !name.isEmpty, Contact.isReachable(handle) else { throw RuleError.missingInfo }
         guard contacts.count < Self.maxContacts else { throw RuleError.tooManyContacts }
         guard !contacts.contains(where: { Self.key($0.handle) == Self.key(handle) }) else { throw RuleError.duplicateContact }
         contacts.append(Contact(name: name, handle: handle, added: now))
@@ -104,8 +110,9 @@ struct AppData: Codable, Equatable {
 
     // MARK: Sites
 
-    mutating func addSite(_ domain: String) {
-        if !sites.contains(domain) { sites.append(domain) }
+    mutating func addSite(_ domain: String, at place: Int? = nil) {
+        // `place` : « Annuler » remet le site où il était.
+        if !sites.contains(domain) { sites.insert(domain, at: min(place ?? .max, sites.count)) }
     }
 
     mutating func removeSite(_ domain: String, now: Date) throws {
@@ -135,6 +142,9 @@ struct AppData: Codable, Equatable {
         self.pause = pause
         return pause
     }
+
+    /// Resserrer est toujours permis : on peut finir une pause avant l'heure.
+    mutating func endPause() { pause = nil }
 
     mutating func cancelRequest() {
         if request?.status == .pending { request?.status = .cancelled }

@@ -84,6 +84,21 @@ struct InstalledApp: Identifiable, Hashable {
         return out.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// Sans accents ni majuscules, et malgré une ou deux lettres de travers (« spotfy » → Spotify).
+    static func search(_ apps: [InstalledApp], _ raw: String) -> [InstalledApp] {
+        let q = SiteCatalog.simplify(raw)
+        guard !q.isEmpty else { return apps }
+        let exact = apps.filter { $0.searchTerms.contains { SiteCatalog.simplify($0).contains(q) } }
+        guard exact.isEmpty, q.count >= 4 else { return exact }
+        let limit = q.count >= 7 ? 2 : 1
+        return apps.filter { app in
+            let words = [app.name] + app.name.split(separator: " ").map(String.init)
+            return words.map(SiteCatalog.simplify).contains {
+                SiteCatalog.distance(q, $0) <= limit || SiteCatalog.distance(q, String($0.prefix(q.count + 1))) <= limit
+            }
+        }
+    }
+
     private static func collect(fromDirectory dir: String, into out: inout [String: InstalledApp]) {
         let fm = FileManager.default
         guard let items = try? fm.contentsOfDirectory(atPath: dir) else { return }

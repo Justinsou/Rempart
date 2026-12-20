@@ -1,69 +1,70 @@
 import SwiftUI
 
-/// Les préférences. Pour l'instant : l'allure de Nimbus.
+/// Ce qui concerne la personne et sa protection. Chaque ligne mène à sa propre feuille.
 struct SettingsSheet: View {
-    @AppStorage(MascotStyle.defaultsKey) private var stored = MascotStyle.perle.rawValue
-    @AppStorage(SiteIconSource.defaultsKey) private var iconSource = SiteIconSource.google.rawValue
-    @State private var preview = MascotMood.calm
+    @EnvironmentObject var store: RulesStore
+    @EnvironmentObject var router: AppRouter
+    @ObservedObject private var health = SystemHealth.shared
+
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
 
     var body: some View {
-        SheetFrame(title: "Réglages", height: 640) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Ton nuage").font(.headline)
-                HStack(spacing: 14) {
-                    ForEach(MascotStyle.allCases) { card($0) }
-                }
-                Text("Voir ses humeurs").font(.caption).faded().padding(.top, 4)
-                FlowLayout(spacing: 8) {
-                    ForEach(MascotMood.allCases) { mood in
-                        Chip(selected: preview == mood) { preview = mood } label: { Text(mood.label) }
+        SheetFrame(title: "Réglages", height: 560) { // Tient dans la plus petite fenêtre.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    title("Compte")
+                    row("person.crop.circle.fill", "Tes coordonnées",
+                        store.ownHandles.isEmpty ? "Ajoute ton courriel et ton numéro." : store.ownHandles.joined(separator: " · "),
+                        store.profileComplete ? "Modifier" : "Compléter", .profile)
+
+                    title("Protection")
+                    row(health.problems.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill", "État de la protection",
+                        health.problems.isEmpty ? "Tout est en ordre."
+                            : "\(Fmt.plural(health.problems.count, "réglage")) à compléter.", "Voir", .health)
+                    row("clock.fill", "Historique", "Tes pauses et tes demandes.", "Voir", .history)
+
+                    title("Comment ça marche")
+                    VStack(alignment: .leading, spacing: 12) {
+                        help("lock.fill", "Ajouter un blocage est libre. En retirer un demande une pause.")
+                        help("person.2.fill", "Un proche accorde la pause. Sans réponse en 30 minutes, la demande expire.")
+                        help("hourglass", "À la fin de la pause, le blocage revient seul.")
                     }
+                    .glassCard(radius: 14)
+
+                    title("À propos")
+                    row("heart.fill", "Soutenir Immerseal", "L'app est gratuite. Contribuer est facultatif.", "Contribuer…", .support)
+                    Text("Version \(version). Tes listes et ton historique restent sur ce Mac. Pour afficher les logos, le nom des sites bloqués est envoyé une fois à un service de logos.")
+                        .font(.caption).faded().fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                 }
-                Text("Logos des sites").font(.headline).padding(.top, 10)
-                Picker("Source des logos", selection: $iconSource) {
-                    ForEach(SiteIconSource.allCases) { Text($0.name).tag($0.rawValue) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .onChange(of: iconSource) {
-                    Task { await SiteIcons.shared.prefetch(RulesStore.shared.sites.map(\.domain)) }
-                }
-                Text(sourceNote).font(.caption).faded()
-                Spacer()
-                Text("Le style s'applique à l'app, au Dock, à la barre des menus et aux pages bloquées.")
-                    .font(.caption).faded()
+                .padding(.horizontal, 20).padding(.vertical, 14)
             }
-            .padding(20)
+            .softEdges()
+            .scrollBounceBehavior(.basedOnSize)
         }
+        .onAppear { health.refresh() }
     }
 
-    private var sourceNote: String {
-        switch SiteIconSource(rawValue: iconSource) ?? .google {
-        case .off: "Aucune requête : les sites gardent leur initiale."
-        case let source: "Chaque logo est demandé une seule fois à \(source.name), puis gardé sur ce Mac. Le service voit le nom du site et ton adresse IP, jamais ton historique."
-        }
+    private func title(_ text: String) -> some View {
+        Text(text).font(.headline).padding(.top, 8).accessibilityAddTraits(.isHeader)
     }
 
-    private func card(_ style: MascotStyle) -> some View {
-        let selected = stored == style.rawValue
-        return Button { stored = style.rawValue } label: {
-            VStack(spacing: 6) {
-                Nimbus(mood: preview, size: 140, style: style)
-                HStack(spacing: 5) {
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    Text(style.name).fontWeight(.semibold)
-                }
-                Text(style.detail).font(.caption).faded().multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14).padding(.horizontal, 8)
-            .background(.white.opacity(selected ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(.white.opacity(selected ? 0.9 : 0.18), lineWidth: selected ? 2 : 0.5))
-            .contentShape(Rectangle())
+    private func row(_ symbol: String, _ name: String, _ detail: String, _ action: String, _ sheet: AppSheet) -> some View {
+        ListRow(title: name, subtitle: detail) {
+            Image(systemName: symbol).font(.system(size: 16)).frame(width: 22).accessibilityHidden(true)
+        } trailing: {
+            Button(action) { router.sheet = sheet }
+                .buttonStyle(GlassPill(small: true))
+                .accessibilityLabel("\(action), \(name)")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Style \(style.name). \(style.detail)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .glassCard(radius: 14)
+    }
+
+    private func help(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol).frame(width: 22).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

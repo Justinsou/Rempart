@@ -56,11 +56,13 @@ struct HistorySheet: View {
                         }
                         if !unanswered.isEmpty {
                             Text("Demandes sans pause").font(.caption).faded().padding(.top, 10)
-                            ForEach(unanswered) { requestRow($0) }
+                            ForEach(unanswered) { requestRow($0).transition(Motion.row) }
                         }
                     }
-                    .padding(.horizontal, 20).padding(.bottom, 20)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+                    .motion(Motion.move, value: store.requests.map(\.id))
                 }
+                .softEdges()
             }
         }
     }
@@ -106,7 +108,7 @@ struct HistorySheet: View {
             Button { store.deleteRequest(r.id) } label: {
                 Image(systemName: "trash").frame(width: 26, height: 24).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).faded()
+            .buttonStyle(HoverStyle(radius: 7)).faded()
             .accessibilityLabel("Supprimer")
         }
         .glassCard(radius: 14)

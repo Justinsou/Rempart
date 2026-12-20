@@ -28,6 +28,7 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .softEdges(bottom: false)
         }
         .ignoresSafeArea(edges: .top)
         .foregroundStyle(.white)
@@ -56,6 +57,7 @@ struct ContentView: View {
                 case .profile: ProfileSheet()
                 case .contact: ContactSheet()
                 case .settings: SettingsSheet()
+                case .support: SupportSheet()
                 }
             }
             .environmentObject(store)
@@ -70,30 +72,41 @@ struct ContentView: View {
 private struct TopBar: View {
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var store: RulesStore
+    @Namespace private var pill
+    /// La pastille glisse au clic. Au clavier (⌘1 à ⌘4), l'onglet change d'un coup.
+    @State private var clicked = false
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(Tab.allCases) { tab in
                 let on = router.tab == tab
-                Button { router.tab = tab } label: {
+                Button { clicked = true; router.tab = tab } label: {
                     HStack(spacing: 5) {
                         Text(tab.title)
                         if tab == .unlock && !store.pendingRequests.isEmpty {
                             Circle().fill(.white).frame(width: 6, height: 6)
+                                .transition(Motion.popIn)
                         }
                     }
                     .font(.system(size: 13, weight: on ? .semibold : .regular))
                     .padding(.horizontal, 14).padding(.vertical, 5)
-                    .background(on ? Color.white.opacity(0.22) : .clear, in: Capsule())
+                    .matchedGeometryEffect(id: tab, in: pill)
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HoverStyle(radius: 14))
                 .focusEffectDisabled()
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityLabel(tab == .unlock && !store.pendingRequests.isEmpty
                                     ? "\(tab.title), une demande en attente" : tab.title)
             }
         }
+        // Une seule pastille, posée sur l'onglet choisi.
+        .background {
+            Capsule().fill(.white.opacity(0.22)).matchedGeometryEffect(id: router.tab, in: pill, isSource: false)
+        }
+        .motion(Motion.pop, value: store.pendingRequests.isEmpty)
+        .animation(clicked && !Motion.reduced ? Motion.move : nil, value: router.tab)
+        .onChange(of: router.tab) { clicked = false }
         .padding(4)
         .glass(radius: 20)
         .frame(maxWidth: .infinity)
@@ -107,12 +120,12 @@ private struct SettingsButton: View {
     var body: some View {
         Button { router.sheet = .settings } label: {
             Image(systemName: "gearshape")
-                .font(.system(size: 14, weight: .medium))
-                .frame(width: 32, height: 32)
-                .glass(radius: 16)
+                .font(.system(size: 15, weight: .medium))
+                .frame(width: 34, height: 34)
+                .glass(radius: 17)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HoverStyle(radius: 17))
         .focusEffectDisabled()
         .help("Réglages (⌘,)")
         .accessibilityLabel("Réglages")
@@ -123,6 +136,7 @@ private struct SettingsButton: View {
 struct SheetFrame<Content: View>: View {
     let title: String
     var height: CGFloat = 520
+    var close = "Terminé"
     @ViewBuilder var content: Content
     @EnvironmentObject var router: AppRouter
 
@@ -131,7 +145,7 @@ struct SheetFrame<Content: View>: View {
             HStack {
                 Text(title).font(.title2.bold())
                 Spacer()
-                Button("Terminé") { router.sheet = nil }
+                Button(close) { router.sheet = nil }
                     .buttonStyle(GlassPill())
                     .keyboardShortcut(.cancelAction)
             }
@@ -140,7 +154,7 @@ struct SheetFrame<Content: View>: View {
         }
         .frame(width: 520, height: height)
         .foregroundStyle(.white)
-        .presentationBackground(Ambiance.calm.color)
+        .presentationBackground(Ambiance.sheet)
         .preferredColorScheme(.dark)
     }
 }

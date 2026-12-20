@@ -4,7 +4,8 @@ struct UnlockView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
     @State private var selected = Set<String>()
-    @State private var duration = PauseDuration.hour
+    /// La plus courte par défaut : demander plus long doit être un choix.
+    @State private var duration = PauseDuration.quarter
     @State private var reason = ""
     @State private var countdown: Int?
     @State private var timer: Timer?
@@ -69,13 +70,15 @@ struct UnlockView: View {
         }
         .onAppear { applyPreselect() }
         .onChange(of: router.preselect) { applyPreselect() }
+        // Répondue, annulée ou expirée : « Envoyé » n'est plus vrai.
+        .onChange(of: store.pendingRequests.isEmpty) { if store.pendingRequests.isEmpty { sentNote = nil } }
     }
 
     private func empty(_ title: String, _ detail: String,
                        _ action: String, perform: @escaping () -> Void) -> some View {
         VStack(spacing: 10) {
             Nimbus(mood: .calm, size: 130)
-            Text(title).font(.system(size: 28, weight: .semibold)).padding(.top, 6)
+            Text(title.tied).font(.system(size: 28, weight: .semibold)).padding(.top, 6)
             Text(detail).faded()
             Button(action, action: perform).buttonStyle(PrimaryPill()).padding(.top, 8)
         }
@@ -85,7 +88,7 @@ struct UnlockView: View {
     private var form: some View {
         ScrollView {
             VStack(spacing: 18) {
-                ForEach(store.pendingRequests) { pendingCard($0) }
+                ForEach(store.pendingRequests) { pendingCard($0).transition(Motion.row) }
 
                 Text("De quoi as-tu besoin ?")
                     .font(.system(size: 28, weight: .semibold))
@@ -130,10 +133,12 @@ struct UnlockView: View {
                 .buttonStyle(GlassPill(small: true))
                 .padding(.top, 6)
             }
+            .motion(Motion.move, value: store.pendingRequests.map(\.id))
             .frame(maxWidth: 520)
             .padding(24)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if usingFriend { sendBar } }
     }
 
     // MARK: Demande à un proche
@@ -169,7 +174,7 @@ struct UnlockView: View {
                     }
                 }
             if let c = selectedContact {
-                DisclosureGroup("Voir ce que \(c.name) recevra", isExpanded: $showPreview) {
+                DisclosureGroup("Voir ce que \(c.name) recevra", isExpanded: $showPreview.animation(Motion.reduced ? nil : Motion.move)) {
                     Text(ApprovalService.requestBody(
                         names: chosen.isEmpty ? "…" : chosen.map(store.name(for:)).joined(separator: ", "),
                         minutes: duration.minutes,
@@ -184,7 +189,10 @@ struct UnlockView: View {
             }
         }
         .glassCard()
+    }
 
+    /// Toujours visible, même avec une longue liste de blocages.
+    private var sendBar: some View {
         VStack(spacing: 8) {
             Button(sending ? "Envoi…" : "Envoyer la demande", action: send)
                 .buttonStyle(PrimaryPill())
@@ -195,10 +203,21 @@ struct UnlockView: View {
                 Label(sendError, systemImage: "exclamationmark.triangle.fill")
                     .multilineTextAlignment(.center)
                     .glassCard(radius: 14)
+                    .transition(Motion.rise)
             }
             if let sentNote {
-                Label(sentNote, systemImage: "paperplane.fill").faded()
+                Label(sentNote, systemImage: "paperplane.fill").faded().transition(Motion.rise)
             }
+        }
+        .fading(Motion.enter, value: sentNote ?? sendError)
+        .frame(maxWidth: 520)
+        .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background {
+            // Fondu en haut : la barre se détache sans trait dur.
+            Rectangle().fill(.ultraThinMaterial).mask(
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.24)],
+                               startPoint: .top, endPoint: .bottom))
         }
     }
 
@@ -235,7 +254,7 @@ struct UnlockView: View {
             }
             HStack {
                 if let f = requestFeedback[r.id] {
-                    Text(f).font(.caption).faded()
+                    Text(f).font(.caption).faded().transition(.opacity)
                 }
                 Spacer()
                 Button("Annuler la demande") { store.cancelRequest(r.id) }
@@ -245,6 +264,7 @@ struct UnlockView: View {
                 }
                 .buttonStyle(GlassPill(small: true))
             }
+            .fading(Motion.enter, value: requestFeedback[r.id])
         }
         .glassCard()
     }

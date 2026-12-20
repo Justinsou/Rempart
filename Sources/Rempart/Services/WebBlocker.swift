@@ -55,7 +55,7 @@ final class WebBlocker {
 
     private func redirect(_ b: Browser, window: Int, domain: String) {
         guard let res = Bundle.main.resourcePath else { return }
-        let page = "file://" + res + "/block.html#" + domain + "|" + MascotStyle.current.rawValue
+        let page = "file://" + res + "/block.html#" + domain
         let script = """
         tell application id "\(b.bundleID)"
           set URL of \(b.tabKind) of window \(window) to "\(page)"

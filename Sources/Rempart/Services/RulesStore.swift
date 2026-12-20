@@ -14,9 +14,9 @@ final class RulesStore: ObservableObject {
     private let supportDir: URL
     var supportURL: URL { supportDir }
     private let stateURL: URL
-    static let hostsRulesDir = "/Users/Shared/Rempart"
-    static let hostsRulesPath = "/Users/Shared/Rempart/hosts-rules.txt"
-    static let appsRulesPath = "/Users/Shared/Rempart/apps-rules.txt"
+    static let hostsRulesDir = TestMode.folder?.path ?? "/Users/Shared/Rempart"
+    static let hostsRulesPath = hostsRulesDir + "/hosts-rules.txt"
+    static let appsRulesPath = hostsRulesDir + "/apps-rules.txt"
     private var timer: Timer?
 
     var apps: [BlockedApp] { state.apps }
@@ -26,7 +26,7 @@ final class RulesStore: ObservableObject {
 
     private init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        supportDir = base.appendingPathComponent("Rempart", isDirectory: true)
+        supportDir = TestMode.folder ?? base.appendingPathComponent("Rempart", isDirectory: true)
         stateURL = supportDir.appendingPathComponent("state.json")
         try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true,
                                                  attributes: [.posixPermissions: 0o700])
@@ -136,9 +136,9 @@ final class RulesStore: ObservableObject {
     }
 
     @discardableResult
-    func addSite(_ raw: String) -> Bool {
+    func addSite(_ raw: String, at place: Int? = nil) -> Bool {
         guard let d = Self.normalize(raw), !isSiteListed(d) else { return false }
-        mutate { $0.sites.append(BlockedSite(domain: d)) }
+        mutate { $0.sites.insert(BlockedSite(domain: d), at: min(place ?? .max, $0.sites.count)) }
         Task { await SiteIcons.shared.fetch(d) }
         return true
     }

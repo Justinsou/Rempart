@@ -6,43 +6,62 @@ struct DashboardView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
     @EnvironmentObject var health: SystemHealth
+    @ObservedObject private var support = SupportState.shared
+
+    private var inviteSupport: Bool {
+        SupportPage.url != nil && MascotMood.current == .calm && support.invite.isDue(store.now)
+    }
 
     var body: some View {
         GeometryReader { g in
             ScrollView {
-                VStack(spacing: 24) {
-                    Spacer(minLength: 12)
+                VStack(spacing: inviteSupport ? 14 : 24) {
+                    Spacer(minLength: inviteSupport ? 0 : 12)
                     hero
-                    Spacer(minLength: 12)
+                    Spacer(minLength: inviteSupport ? 0 : 12)
                     HStack(alignment: .top, spacing: 14) {
                         AttemptsCard()
                         ContactCard()
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    if inviteSupport { SupportCard() }
                     footer
                 }
                 .frame(maxWidth: 560)
                 .padding(.horizontal, 24).padding(.bottom, 20)
                 .frame(maxWidth: .infinity, minHeight: g.size.height)
+                .fading(Motion.scene, value: mood)
+                .motion(Motion.move, value: inviteSupport)
             }
         }
     }
 
-    @ViewBuilder private var hero: some View {
-        if !store.activeSessions.isEmpty {
-            pauseHero
-        } else if let problem = health.critical.first {
-            brokenHero(problem)
-        } else if let request = store.pendingRequests.first {
-            waitingHero(request)
-        } else {
-            calmHero
+    private var mood: MascotMood {
+        if !store.activeSessions.isEmpty { return .pause }
+        if !health.critical.isEmpty { return .broken }
+        return store.pendingRequests.isEmpty ? .calm : .waiting
+    }
+
+    /// Le même Nimbus change d'humeur ; seul le texte en dessous est remplacé.
+    private var hero: some View {
+        VStack(spacing: mood == .pause ? 6 : 10) {
+            Nimbus(mood: mood, size: mood == .pause ? 120 : 170)
+            ZStack(alignment: .top) {
+                if !store.activeSessions.isEmpty {
+                    pauseHero.transition(Motion.swap)
+                } else if let problem = health.critical.first {
+                    brokenHero(problem).transition(Motion.swap)
+                } else if let request = store.pendingRequests.first {
+                    waitingHero(request).transition(Motion.swap)
+                } else {
+                    calmHero.transition(Motion.swap)
+                }
+            }
         }
     }
 
     private var calmHero: some View {
         VStack(spacing: 10) {
-            Nimbus(mood: .calm)
             title("Tu es protégé")
             Text("\(Fmt.plural(store.apps.count, "app")) et \(Fmt.plural(store.sites.count, "site")) tenus à distance")
                 .faded()
@@ -57,13 +76,13 @@ struct DashboardView: View {
         let session = sessions[0]
         let approval = Approval(reason: session.reason)
         return VStack(spacing: 6) {
-            Nimbus(mood: .pause, size: 120)
             Label(approval.by.map { "Pause \($0.replacingOccurrences(of: "Approuvé", with: "accordée"))" } ?? "Pause en cours",
                   systemImage: "pause.circle.fill")
                 .faded()
             Text(Fmt.clock(session.end.timeIntervalSince(store.now)))
                 .font(.system(size: 76, weight: .semibold, design: .rounded).monospacedDigit())
-                .contentTransition(.numericText(countsDown: true))
+                .contentTransition(Motion.reduced ? .identity : .numericText(countsDown: true))
+                .motion(.snappy(duration: 0.3), value: Int(session.end.timeIntervalSince(store.now)))
                 .accessibilityLabel("Temps restant \(Fmt.clock(session.end.timeIntervalSince(store.now)))")
             Text("\(session.items.map(store.name(for:)).joined(separator: ", ")) · jusqu'à \(Fmt.time(session.end))")
                 .faded()
@@ -79,7 +98,6 @@ struct DashboardView: View {
 
     private func brokenHero(_ problem: SystemHealth.Check) -> some View {
         VStack(spacing: 10) {
-            Nimbus(mood: .broken)
             title("Protection incomplète")
             Text("\(problem.title) : \(problem.detail)")
                 .faded()
@@ -95,7 +113,6 @@ struct DashboardView: View {
 
     private func waitingHero(_ r: ApprovalRequest) -> some View {
         VStack(spacing: 10) {
-            Nimbus(mood: .waiting)
             title("En attente de \(r.contactName)")
             Text("Demande envoyée à \(Fmt.time(r.created)) pour \(r.items.map(store.name(for:)).joined(separator: ", "))")
                 .faded()
@@ -107,7 +124,7 @@ struct DashboardView: View {
     }
 
     private func title(_ text: String) -> some View {
-        Text(text)
+        Text(text.tied)
             .font(.system(size: 36, weight: .semibold))
             .multilineTextAlignment(.center)
             .padding(.top, 6)
@@ -136,6 +153,7 @@ private struct AttemptsCard: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Tentatives aujourd'hui").font(.caption).faded()
             Text("\(today)").font(.system(size: 28, weight: .semibold, design: .rounded).monospacedDigit())
+                .contentTransition(Motion.reduced ? .identity : .numericText(value: Double(today)))
             Chart(days) { d in
                 BarMark(x: .value("Jour", d.date, unit: .day),
                         y: .value("Tentatives", d.count),
@@ -150,6 +168,7 @@ private struct AttemptsCard: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .glassCard()
+        .motion(Motion.move, value: today)
     }
 }
 
@@ -179,7 +198,7 @@ private struct ContactCard: View {
             .glassCard()
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HoverStyle(radius: 18))
     }
 }
 
@@ -211,6 +230,8 @@ struct HealthSheet: View {
                         ListRow(title: check.title, subtitle: check.detail) {
                             Image(systemName: symbol(check.state))
                                 .font(.system(size: 16))
+                                .contentTransition(Motion.reduced ? .identity : .symbolEffect(.replace))
+                                .motion(Motion.enter, value: check.state)
                                 .frame(width: 22)
                                 .accessibilityLabel(name(check.state))
                         } trailing: {
@@ -222,8 +243,9 @@ struct HealthSheet: View {
                         .glassCard(radius: 14)
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20).padding(.vertical, 14)
             }
+            .softEdges()
         }
         .onAppear { health.refresh() }
     }
