@@ -13,7 +13,7 @@ struct OnboardingView: View {
     @State private var myPhone = ""
 
     enum Step: Int, CaseIterable {
-        case welcome, apps, sites, profile, contact, permissions
+        case welcome, apps, sites, profile, contact, permissions, promise
 
         var title: String {
             switch self {
@@ -23,6 +23,7 @@ struct OnboardingView: View {
             case .profile: "Tes coordonnées"
             case .contact: "Qui peut t'aider à tenir ?"
             case .permissions: "Dernières autorisations"
+            case .promise: "Ta promesse"
             }
         }
         var subtitle: String {
@@ -33,6 +34,7 @@ struct OnboardingView: View {
             case .profile: "Pour que personne ne puisse approuver à ta place avec ton propre compte."
             case .contact: "Cette personne reçoit tes demandes de pause et répond OUI ou NON."
             case .permissions: "Elles permettent au blocage de tenir."
+            case .promise: "Rien n'est verrouillé avant la fin. Tu peux encore changer d'avis."
             }
         }
     }
@@ -40,8 +42,8 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
-                if step == .welcome {
-                    Nimbus(mood: .calm, size: 120)
+                if step == .welcome || step == .promise {
+                    Nimbus(mood: step == .promise ? .pause : .calm, size: 120)
                 }
                 Text(step.title.tied).font(.system(size: 28, weight: .semibold))
                     .multilineTextAlignment(.center)
@@ -75,14 +77,15 @@ struct OnboardingView: View {
                 .accessibilityLabel("Étape \(step.rawValue + 1) sur \(Step.allCases.count)")
                 Spacer()
                 Button(nextTitle) {
-                    if step == .permissions { store.setOnboarded() } else {
-                        if step == .profile { saveProfile() }
-                        move(1)
-                    }
+                    if step == .profile { saveProfile() }
+                    move(1)
                 }
                 .buttonStyle(PrimaryPill())
                 .keyboardShortcut(.defaultAction)
                 .disabled(step == .profile && !profileReady)
+                // À la dernière étape, c'est le bouton à maintenir qui engage.
+                .opacity(step == .promise ? 0 : 1)
+                .disabled(step == .promise)
             }
             .padding(18)
         }
@@ -97,7 +100,6 @@ struct OnboardingView: View {
     }
 
     private var nextTitle: String {
-        if step == .permissions { return "Terminer" }
         if step == .contact && store.eligibleContacts.isEmpty { return "Plus tard" }
         return "Continuer"
     }
@@ -184,7 +186,7 @@ struct OnboardingView: View {
                     Section {
                         ForEach(store.contacts) { c in
                             ListRow(title: c.name, subtitle: c.handle) {
-                                Monogram(text: c.name, circle: true)
+                                Avatar(name: c.name, size: 32)
                             } trailing: {
                                 Button("Envoyer un test") {
                                     testNote = switch ApprovalService.shared.sendTest(to: c) {
@@ -239,6 +241,27 @@ struct OnboardingView: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+        case .promise:
+            let name = store.eligibleContacts.first?.name ?? "ton proche"
+            let total = store.apps.count + store.sites.count
+            VStack(alignment: .leading, spacing: 16) {
+                pact("lock.fill", total == 0 ? "Tu pourras choisir quoi bloquer ensuite."
+                     : "\(Fmt.plural(store.apps.count, "app")) et \(Fmt.plural(store.sites.count, "site")) \(total > 1 ? "seront tenus" : "sera tenu") à distance.")
+                pact("person.fill.checkmark", "Pour une pause, tu la demandes à \(name).")
+                pact("hourglass", "À la fin, tout se referme seul.")
+                Spacer(minLength: 0)
+                HoldButton(title: "Maintiens pour t'engager", seconds: 1.5) { store.setOnboarded() }
+                Text("Ajouter un blocage restera toujours libre.").font(.caption).faded()
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 56).padding(.top, 16)
+        }
+    }
+
+    private func pact(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol).frame(width: 22).accessibilityHidden(true)
+            Text(text).font(.system(size: 16)).fixedSize(horizontal: false, vertical: true)
         }
     }
 

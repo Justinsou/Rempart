@@ -1,56 +1,67 @@
 import SwiftUI
 
+/// Les proches autour de Nimbus, comme sur iPhone. Cliquer un proche ouvre sa fiche.
 struct CircleView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
     @State private var feedback: [UUID: String] = [:]
     @State private var removing: TrustedContact?
-    @State private var showHelp = false
+    @State private var opened: TrustedContact?
+
+    private var pending: ApprovalRequest? { store.pendingRequests.first }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: 18) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Proches").font(.system(size: 28, weight: .semibold))
+                        Text("Proches").font(.system(size: 28, weight: .semibold)).accessibilityAddTraits(.isHeader)
                         Text("Ils accordent tes pauses par Messages.").faded()
                     }
                     Spacer()
-                    if store.profileComplete {
-                        Button { router.sheet = .contact } label: { Label("Ajouter", systemImage: "plus") }
-                            .buttonStyle(PrimaryPill())
-                    }
                 }
-                .padding(.bottom, 4)
 
                 // Sans mes coordonnées, c'est la seule chose à faire ici : en premier.
-                if !store.profileComplete { profileCard }
+                if !store.profileComplete { profileRow.transition(Motion.rise) }
 
-                ForEach(store.contacts) { contactRow($0).transition(Motion.row) }
+                Orbit(contacts: store.contacts, asked: pending?.replyTopic, canAdd: store.profileComplete,
+                      open: { opened = $0 }, add: { router.sheet = .contact })
 
-                if store.contacts.isEmpty && store.profileComplete {
+                if let r = pending { requestCard(r).transition(Motion.rise) }
+
+                if !store.contacts.isEmpty {
+                    RowGroup {
+                        ForEach(store.contacts) { c in
+                            contactRow(c)
+                            if c.id != store.contacts.last?.id { RowDivider(inset: 60) }
+                        }
+                    }
+                } else if store.profileComplete {
                     Text("Personne pour l'instant. Sans proche, tu ne pourras rien débloquer.")
-                        .faded().glassCard()
+                        .faded().multilineTextAlignment(.center)
                 }
 
-                if store.profileComplete { profileCard }
+                if store.profileComplete { profileRow }
 
-                Button { showHelp.toggle() } label: { Label("Comment ça marche", systemImage: "questionmark.circle") }
-                    .buttonStyle(GlassPill(small: true))
-                    .padding(.top, 6)
-                    .popover(isPresented: $showHelp, arrowEdge: .bottom) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label("Immerseal envoie ta demande à ton proche.", systemImage: "1.circle")
-                            Label("Ton proche répond OUI, OUI15 (15 min) ou NON.", systemImage: "2.circle")
-                            Label("La pause démarre. Sans réponse en 30 min, la demande expire.", systemImage: "3.circle")
-                        }
-                        .padding(16)
-                    }
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle("Comment ça marche")
+                    step(1, "Immerseal envoie ta demande à un seul proche, par Messages.")
+                    step(2, "Il répond OUI, OUI15 (15 min) ou NON.")
+                    step(3, "Sans réponse en 30 minutes, tu peux redemander à quelqu'un d'autre.")
+                }
+                .padding(16)
+                .group()
             }
             .motion(Motion.move, value: store.contacts.map(\.id))
-            .frame(maxWidth: 560)
+            .motion(Motion.move, value: pending?.id)
+            .frame(maxWidth: 520)
             .padding(24)
             .frame(maxWidth: .infinity)
+        }
+        .sheet(item: $opened) { c in
+            ContactDetail(contact: c, feedback: feedback[c.id], test: { test(c) },
+                          remove: { opened = nil; removing = c })
+                .environmentObject(store)
         }
         .confirmationDialog("Retirer \(removing?.name ?? "ce proche") ?",
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -62,33 +73,61 @@ struct CircleView: View {
         }
     }
 
-    private func contactRow(_ c: TrustedContact) -> some View {
-        let isMe = store.isOwnHandle(c.handle)
-        return ListRow(title: c.name,
-                       subtitle: isMe ? "Ce sont tes coordonnées : ne peut pas approuver."
-                           : feedback[c.id] ?? c.handle) {
-            Monogram(text: c.name, size: 36, circle: true)
-        } trailing: {
-            Button("Envoyer un test") { test(c) }
-                .buttonStyle(GlassPill(small: true))
-                .disabled(isMe)
-            Button("Retirer") { removing = c }
-            .buttonStyle(GlassPill(small: true))
-            .accessibilityLabel("Retirer \(c.name)")
+    private func requestCard(_ r: ApprovalRequest) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(Color(hex: 0xFFD27A)).frame(width: 8, height: 8).accessibilityHidden(true)
+                Text("Demande à \(r.contactName)").font(.headline)
+            }
+            Text("\(ApprovalService.format(r.minutes)) · envoyée à \(Fmt.time(r.created)) · « \(r.message) »")
+                .font(.callout).faded()
+            HStack(spacing: 8) {
+                Button("Voir dans Pauses") { router.tab = .unlock }.buttonStyle(GlassPill(small: true))
+                Button("Supprimer la demande") { Motion.run { store.cancelRequest(r.id) } }
+                    .buttonStyle(GlassPill(small: true))
+            }
         }
-        .glassCard()
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .group(radius: 20, opacity: 0.14)
+        .accessibilityElement(children: .contain)
     }
 
-    private var profileCard: some View {
-        ListRow(title: "Tes coordonnées",
-                subtitle: store.profileComplete ? store.ownHandles.joined(separator: " · ")
-                    : "Ajoute ton courriel et ton numéro avant de choisir un proche.") {
-            Image(systemName: "person.crop.circle").font(.system(size: 22, weight: .light)).frame(width: 36)
-        } trailing: {
-            Button(store.profileComplete ? "Modifier" : "Compléter") { router.sheet = .profile }
-                .buttonStyle(GlassPill(small: true))
+    private func contactRow(_ c: TrustedContact) -> some View {
+        let isMe = store.isOwnHandle(c.handle)
+        return Button { opened = c } label: {
+            HStack(spacing: 12) {
+                Avatar(name: c.name, size: 36, ring: isMe ? .white.opacity(0.35) : Color(hex: 0x7CF2C4))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(c.name).font(.system(size: 14, weight: .semibold))
+                    Text(isMe ? "Ce sont tes coordonnées : ne peut pas approuver." : feedback[c.id] ?? c.handle)
+                        .font(.caption).faded()
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).opacity(0.55)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 54).contentShape(Rectangle())
         }
-        .glassCard()
+        .buttonStyle(HoverStyle(radius: 12))
+        .accessibilityHint("Ouvre sa fiche.")
+    }
+
+    private var profileRow: some View {
+        RowGroup {
+            TileRow(icon: "person.crop.circle.fill", color: 0x2F8CF0, title: "Tes coordonnées",
+                    detail: store.profileComplete ? store.ownHandles.joined(separator: " · ")
+                        : "Ajoute ton courriel et ton numéro avant de choisir un proche.",
+                    value: store.profileComplete ? nil : "À compléter") { router.sheet = .profile }
+        }
+    }
+
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(n)").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.ink)
+                .frame(width: 20, height: 20).background(.white, in: Circle()).accessibilityHidden(true)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func test(_ c: TrustedContact) {
@@ -97,6 +136,177 @@ struct CircleView: View {
         case .draft: feedback[c.id] = "Brouillon ouvert dans Messages : envoie-le."
         default: feedback[c.id] = "Pas parti : autorise Immerseal à contrôler Messages."
         }
+    }
+}
+
+/// La fiche d'un proche : ses coordonnées, ses demandes, le retirer.
+private struct ContactDetail: View {
+    let contact: TrustedContact
+    let feedback: String?
+    let test: () -> Void
+    let remove: () -> Void
+    @EnvironmentObject var store: RulesStore
+    @Environment(\.dismiss) private var dismiss
+
+    private var asks: [ApprovalRequest] { store.requests.filter { Handle.same($0.replyTopic, contact.handle) } }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack { Spacer(); Button("Terminé") { dismiss() }.buttonStyle(GlassPill()).keyboardShortcut(.cancelAction) }
+            Avatar(name: contact.name, size: 72, ring: Color(hex: 0x7CF2C4))
+            Text(contact.name).font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Text(feedback ?? contact.handle).faded()
+
+            VStack(alignment: .leading, spacing: 8) {
+                SectionTitle("Ses demandes")
+                if asks.isEmpty {
+                    Text("Aucune demande pour l'instant.").faded()
+                } else {
+                    ScrollView {
+                        RowGroup {
+                            ForEach(asks.prefix(8)) { r in
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("« \(r.message) »").lineLimit(1)
+                                        Text("\(Fmt.day(r.created)) · \(ApprovalService.format(r.minutes)) · \(status(r))")
+                                            .font(.caption).faded()
+                                    }
+                                    Spacer()
+                                    Button {
+                                        Motion.run { r.status == .pending ? store.cancelRequest(r.id) : store.deleteRequest(r.id) }
+                                    } label: { Image(systemName: "trash") }
+                                    .buttonStyle(HoverStyle(radius: 8))
+                                    .accessibilityLabel(r.status == .pending ? "Annuler cette demande" : "Supprimer cette demande")
+                                }
+                                .padding(.horizontal, 12).frame(minHeight: 46)
+                                if r.id != asks.prefix(8).last?.id { RowDivider(inset: 12) }
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 190)
+                }
+            }
+
+            Spacer(minLength: 0)
+            HStack {
+                Button("Retirer \(contact.name)", role: .destructive, action: remove).buttonStyle(GlassPill())
+                Spacer()
+                Button("Envoyer un test", action: test).buttonStyle(GlassPill())
+                    .disabled(store.isOwnHandle(contact.handle))
+            }
+        }
+        .padding(20)
+        .frame(width: 440, height: 500)
+        .foregroundStyle(.white)
+        .presentationBackground(Ambiance.sheet)
+        .preferredColorScheme(.dark)
+    }
+
+    private func status(_ r: ApprovalRequest) -> String {
+        switch r.status {
+        case .pending: "en attente"
+        case .approved: "acceptée"
+        case .denied: "refusée"
+        case .expired: "sans réponse"
+        case .cancelled: "annulée"
+        }
+    }
+}
+
+// MARK: - Le cercle
+
+/// Nimbus au centre, les proches autour. Le cercle tourne lentement et les proches flottent.
+/// Tout s'arrête avec « Réduire les animations ».
+private struct Orbit: View {
+    let contacts: [TrustedContact]
+    let asked: String?
+    let canAdd: Bool
+    let open: (TrustedContact) -> Void
+    let add: () -> Void
+    @State private var turning = false
+
+    private let side: CGFloat = 300
+    private var radius: CGFloat { side / 2 - 42 }
+
+    var body: some View {
+        let shown = Array(contacts.prefix(7))
+        let slots = shown.count + (canAdd ? 1 : 0)
+        ZStack {
+            Circle()
+                .strokeBorder(.white.opacity(0.22), style: StrokeStyle(lineWidth: 1.5, dash: [2, 7]))
+                .padding(42)
+                .rotationEffect(.degrees(turning ? 360 : 0))
+                .animation(Motion.reduced ? nil : .linear(duration: 40).repeatForever(autoreverses: false), value: turning)
+                .accessibilityHidden(true)
+
+            Nimbus(mood: asked == nil ? .calm : .waiting, size: 100)
+
+            ForEach(Array(shown.enumerated()), id: \.element.id) { i, c in
+                let isAsked = asked.map { Handle.same($0, c.handle) } ?? false
+                Button { open(c) } label: {
+                    VStack(spacing: 4) {
+                        Avatar(name: c.name, size: 54, ring: Color(hex: 0x7CF2C4))
+                            .overlay { if isAsked { Ping() } }
+                        Text(c.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                    }
+                    .frame(width: 80, height: 80).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .modifier(Bob(delay: Double(i) * 1.2))
+                .offset(point(i, of: slots))
+                .accessibilityLabel(c.name)
+                .accessibilityValue(isAsked ? "Ta demande est chez \(c.name)" : "")
+            }
+
+            if canAdd {
+                Button(action: add) {
+                    VStack(spacing: 4) {
+                        Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
+                            .frame(width: 54, height: 54)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4])))
+                        Text("Ajouter").font(.system(size: 11, weight: .semibold))
+                    }
+                    .frame(width: 80, height: 80).contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .offset(point(shown.count, of: slots))
+                .accessibilityLabel("Ajouter un proche")
+            }
+        }
+        .frame(width: side, height: side)
+        .onAppear { if !Motion.reduced { turning = true } }
+    }
+
+    /// Le premier proche en haut, les autres répartis autour.
+    private func point(_ i: Int, of n: Int) -> CGSize {
+        let angle = -Double.pi / 2 + Double(i) * 2 * .pi / Double(max(n, 1))
+        return CGSize(width: cos(angle) * radius, height: sin(angle) * radius)
+    }
+}
+
+/// Flotte doucement, chaque proche à son rythme.
+private struct Bob: ViewModifier {
+    let delay: Double
+    @State private var up = false
+
+    func body(content: Content) -> some View {
+        content
+            .offset(y: up ? -4 : 4)
+            .animation(Motion.reduced ? nil : .easeInOut(duration: 3.6).repeatForever(autoreverses: true).delay(delay), value: up)
+            .onAppear { if !Motion.reduced { up = true } }
+    }
+}
+
+/// Une onde autour du proche qui a la demande.
+private struct Ping: View {
+    @State private var wide = false
+
+    var body: some View {
+        Circle().strokeBorder(Color(hex: 0xFFD27A), lineWidth: 2)
+            .scaleEffect(wide ? 1.5 : 1).opacity(wide ? 0 : 0.9)
+            .animation(Motion.reduced ? nil : .easeOut(duration: 1.6).repeatForever(autoreverses: false), value: wide)
+            .onAppear { if !Motion.reduced { wide = true } }
+            .accessibilityHidden(true)
     }
 }
 

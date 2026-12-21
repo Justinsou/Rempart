@@ -1,7 +1,6 @@
 import SwiftUI
-import Charts
 
-/// Une seule chose à regarder : où tu en es, et l'action qui va avec.
+/// L'accueil de l'iPhone : Nimbus, un titre, une phrase, et une seule action en bas.
 struct DashboardView: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
@@ -9,32 +8,9 @@ struct DashboardView: View {
     @ObservedObject private var support = SupportState.shared
 
     private var inviteSupport: Bool {
-        SupportPage.url != nil && MascotMood.current == .calm && support.invite.isDue(store.now)
+        SupportPage.url != nil && mood == .calm && blocked > 0 && support.invite.isDue(store.now)
     }
-
-    var body: some View {
-        GeometryReader { g in
-            ScrollView {
-                VStack(spacing: inviteSupport ? 14 : 24) {
-                    Spacer(minLength: inviteSupport ? 0 : 12)
-                    hero
-                    Spacer(minLength: inviteSupport ? 0 : 12)
-                    HStack(alignment: .top, spacing: 14) {
-                        AttemptsCard()
-                        ContactCard()
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    if inviteSupport { SupportCard() }
-                    footer
-                }
-                .frame(maxWidth: 560)
-                .padding(.horizontal, 24).padding(.bottom, 20)
-                .frame(maxWidth: .infinity, minHeight: g.size.height)
-                .fading(Motion.scene, value: mood)
-                .motion(Motion.move, value: inviteSupport)
-            }
-        }
-    }
+    private var blocked: Int { store.apps.count + store.sites.count }
 
     private var mood: MascotMood {
         if !store.activeSessions.isEmpty { return .pause }
@@ -42,163 +18,114 @@ struct DashboardView: View {
         return store.pendingRequests.isEmpty ? .calm : .waiting
     }
 
-    /// Le même Nimbus change d'humeur ; seul le texte en dessous est remplacé.
-    private var hero: some View {
-        VStack(spacing: mood == .pause ? 6 : 10) {
-            Nimbus(mood: mood, size: mood == .pause ? 120 : 170)
-            ZStack(alignment: .top) {
-                if !store.activeSessions.isEmpty {
-                    pauseHero.transition(Motion.swap)
-                } else if let problem = health.critical.first {
-                    brokenHero(problem).transition(Motion.swap)
-                } else if let request = store.pendingRequests.first {
-                    waitingHero(request).transition(Motion.swap)
-                } else {
-                    calmHero.transition(Motion.swap)
+    var body: some View {
+        GeometryReader { g in
+            ScrollView {
+                VStack(spacing: 14) {
+                    Spacer(minLength: 0)
+                    Nimbus(mood: mood, size: 200)
+                    // Le même Nimbus change d'humeur ; seul le texte en dessous est remplacé.
+                    ZStack(alignment: .top) {
+                        VStack(spacing: 10) { content }.id(mood).transition(Motion.swap)
+                    }
+                    Spacer(minLength: 0)
+                    if inviteSupport { SupportCard().transition(Motion.rise) }
+                    footer
                 }
+                .frame(maxWidth: 520)
+                .padding(.horizontal, 24).padding(.bottom, 12)
+                .frame(maxWidth: .infinity, minHeight: g.size.height)
+                .fading(Motion.scene, value: mood)
+                .motion(Motion.move, value: inviteSupport)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ZStack { button.id(mood).transition(.opacity) }
+                .frame(maxWidth: 360)
+                .padding(.horizontal, 24).padding(.bottom, 22)
+                .frame(maxWidth: .infinity)
+                .fading(Motion.enter, value: mood)
         }
     }
 
-    private var calmHero: some View {
-        VStack(spacing: 10) {
-            title("Tu es protégé")
-            Text("\(Fmt.plural(store.apps.count, "app")) et \(Fmt.plural(store.sites.count, "site")) tenus à distance")
-                .faded()
-            Button("Demander une pause") { router.tab = .unlock }
-                .buttonStyle(PrimaryPill(tint: Ambiance.calm.color))
-                .padding(.top, 8)
-        }
-    }
-
-    private var pauseHero: some View {
-        let sessions = store.activeSessions
-        let session = sessions[0]
-        let approval = Approval(reason: session.reason)
-        return VStack(spacing: 6) {
-            Label(approval.by.map { "Pause \($0.replacingOccurrences(of: "Approuvé", with: "accordée"))" } ?? "Pause en cours",
-                  systemImage: "pause.circle.fill")
-                .faded()
+    @ViewBuilder private var content: some View {
+        switch mood {
+        case .pause:
+            let session = store.activeSessions[0]
+            title("En pause")
             Text(Fmt.clock(session.end.timeIntervalSince(store.now)))
-                .font(.system(size: 76, weight: .semibold, design: .rounded).monospacedDigit())
+                .font(.system(size: 64, weight: .semibold, design: .rounded).monospacedDigit())
                 .contentTransition(Motion.reduced ? .identity : .numericText(countsDown: true))
                 .motion(.snappy(duration: 0.3), value: Int(session.end.timeIntervalSince(store.now)))
                 .accessibilityLabel("Temps restant \(Fmt.clock(session.end.timeIntervalSince(store.now)))")
-            Text("\(session.items.map(store.name(for:)).joined(separator: ", ")) · jusqu'à \(Fmt.time(session.end))")
-                .faded()
-                .multilineTextAlignment(.center)
-            Button("Rebloquer maintenant") { sessions.forEach(store.endSession) }
-                .buttonStyle(PrimaryPill(tint: Ambiance.pause.color))
-                .padding(.top, 12)
-            if sessions.count > 1 {
-                Text("\(sessions.count) pauses en cours").font(.caption).faded()
+            Text("\(session.items.map(store.name(for:)).joined(separator: ", ")) · le blocage revient à \(Fmt.time(session.end)).")
+                .faded().multilineTextAlignment(.center)
+            if let by = Approval(reason: session.reason).by {
+                Text(by.replacingOccurrences(of: "Approuvé", with: "Accordée")).font(.callout).faded()
             }
-        }
-    }
-
-    private func brokenHero(_ problem: SystemHealth.Check) -> some View {
-        VStack(spacing: 10) {
+        case .waiting:
+            title("Demande en attente")
+            if let r = store.pendingRequests.first {
+                Text("\(r.contactName) a reçu ta demande. Sans réponse, elle expire à \(Fmt.time(r.created.addingTimeInterval(RulesStore.requestLifetime))).".tied)
+                    .faded().multilineTextAlignment(.center)
+            }
+        case .broken:
             title("Protection incomplète")
-            Text("\(problem.title) : \(problem.detail)")
-                .faded()
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if let fix = problem.fix {
-                Button(HealthSheet.buttonTitle(fix)) { health.apply(fix) }
-                    .buttonStyle(PrimaryPill(tint: Ambiance.broken.color))
-                    .padding(.top, 8)
+            if let problem = health.critical.first {
+                Text("\(problem.title) : \(problem.detail)").faded()
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
+        default:
+            title(blocked == 0 ? "Rien n'est bloqué" : "Protégé")
+            Text(blocked == 0 ? "Choisis les apps et les sites qui te prennent trop de temps.".tied
+                 : "\(Fmt.plural(blocked, "blocage")) · \(ready)")
+                .faded().multilineTextAlignment(.center)
         }
     }
 
-    private func waitingHero(_ r: ApprovalRequest) -> some View {
-        VStack(spacing: 10) {
-            title("En attente de \(r.contactName)")
-            Text("Demande envoyée à \(Fmt.time(r.created)) pour \(r.items.map(store.name(for:)).joined(separator: ", "))")
-                .faded()
-                .multilineTextAlignment(.center)
-            Button("Voir la demande") { router.tab = .unlock }
-                .buttonStyle(PrimaryPill(tint: Ambiance.waiting.color))
-                .padding(.top, 8)
+    /// « Camille et Léo sont prêts ».
+    private var ready: String {
+        let names = store.eligibleContacts.map(\.name)
+        switch names.count {
+        case 0: return "aucun proche"
+        case 1: return "\(names[0]) garde la clé"
+        default: return names.dropLast().joined(separator: ", ") + " et \(names.last!) gardent la clé"
+        }
+    }
+
+    @ViewBuilder private var button: some View {
+        switch mood {
+        case .pause:
+            Button("Rebloquer maintenant") { store.activeSessions.forEach(store.endSession) }.buttonStyle(BigButton())
+        case .waiting:
+            Button("Voir la demande") { router.tab = .unlock }.buttonStyle(BigButton())
+        case .broken:
+            if let fix = health.critical.first?.fix {
+                Button(HealthSheet.buttonTitle(fix)) { health.apply(fix) }.buttonStyle(BigButton())
+            }
+        default:
+            if blocked == 0 { Button("Choisir quoi bloquer") { router.tab = .blocks }.buttonStyle(BigButton()) }
+            else { Button("Demander une pause") { router.tab = .unlock }.buttonStyle(BigButton()) }
         }
     }
 
     private func title(_ text: String) -> some View {
         Text(text.tied)
-            .font(.system(size: 36, weight: .semibold))
+            .font(.system(size: 34, weight: .bold))
             .multilineTextAlignment(.center)
-            .padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// Discret : les petits réglages ne volent pas la vedette.
-    private var footer: some View {
-        let rest = health.problems.count - (store.activeSessions.isEmpty && !health.critical.isEmpty ? 1 : 0)
-        return Button {
-            router.sheet = .health
-        } label: {
-            Label(rest > 0 ? "\(Fmt.plural(rest, "réglage")) à compléter" : "État de la protection",
-                  systemImage: rest > 0 ? "exclamationmark.circle" : "checkmark.circle")
-        }
-        .buttonStyle(GlassPill(small: true))
-    }
-}
-
-private struct AttemptsCard: View {
-    @EnvironmentObject var store: RulesStore
-
-    var body: some View {
-        let days = store.lastDays(7)
-        let today = days.last?.count ?? 0
-        let delta = today - (days.dropLast().last?.count ?? 0)
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Tentatives aujourd'hui").font(.caption).faded()
-            Text("\(today)").font(.system(size: 28, weight: .semibold, design: .rounded).monospacedDigit())
-                .contentTransition(Motion.reduced ? .identity : .numericText(value: Double(today)))
-            Chart(days) { d in
-                BarMark(x: .value("Jour", d.date, unit: .day),
-                        y: .value("Tentatives", d.count),
-                        width: .ratio(0.6))
-                    .foregroundStyle(Color.white.opacity(Calendar.current.isDate(d.date, inSameDayAs: store.now) ? 1 : 0.4))
-                    .cornerRadius(2)
+    @ViewBuilder private var footer: some View {
+        let rest = health.problems.count - (mood == .broken ? 1 : 0)
+        if rest > 0 {
+            Button { router.sheet = .health } label: {
+                Label("\(Fmt.plural(rest, "réglage")) à compléter", systemImage: "exclamationmark.circle")
             }
-            .chartXAxis(.hidden).chartYAxis(.hidden)
-            .frame(height: 30)
-            Text(delta == 0 ? "Autant qu'hier" : "\(abs(delta)) de \(delta > 0 ? "plus" : "moins") qu'hier")
-                .font(.caption).faded()
+            .buttonStyle(GlassPill(small: true))
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .glassCard()
-        .motion(Motion.move, value: today)
-    }
-}
-
-private struct ContactCard: View {
-    @EnvironmentObject var store: RulesStore
-    @EnvironmentObject var router: AppRouter
-
-    private var lastPause: String {
-        guard let e = store.journal.first else { return "Aucune pause pour l'instant" }
-        let f = RelativeDateTimeFormatter()
-        f.locale = Fmt.locale
-        return "Dernière pause \(f.localizedString(for: e.date, relativeTo: store.now))"
-    }
-
-    var body: some View {
-        let names = store.eligibleContacts.map(\.name)
-        Button { router.tab = .circle } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(names.count > 1 ? "Tes proches" : "Ton proche").font(.caption).faded()
-                Text(names.isEmpty ? "Personne" : names.joined(separator: ", "))
-                    .font(.system(size: 20, weight: .semibold))
-                    .lineLimit(2)
-                Spacer(minLength: 0)
-                Text(lastPause).font(.caption).faded()
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .glassCard()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(HoverStyle(radius: 18))
     }
 }
 

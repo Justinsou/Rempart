@@ -82,7 +82,8 @@ private struct TopBar: View {
             ForEach(Tab.allCases) { tab in
                 let on = router.tab == tab
                 Button { clicked = true; router.tab = tab } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
+                        Image(systemName: tab.symbol).font(.system(size: 11, weight: .semibold)).accessibilityHidden(true)
                         Text(tab.title)
                         if tab == .unlock && !store.pendingRequests.isEmpty {
                             Circle().fill(.white).frame(width: 6, height: 6)
