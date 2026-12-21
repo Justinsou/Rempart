@@ -21,63 +21,135 @@ private struct SettingsButton: ViewModifier {
     }
 }
 
+/// La liste, avec en tête le compte, puis une carte seulement quand quelque chose manque.
 struct SettingsView: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @State private var supporting = false
+    @State private var linking = false
+    @State private var account: AccountSheet.Reason?
     @State private var notifications: UNAuthorizationStatus?
 
     var body: some View {
         NavigationStack {
             List {
-                if AppStore.usesCloud {
-                    AccountSections()
-                    AccountActions()
-                }
+                if AppStore.usesCloud { accountRow }
+                health
                 Section(header: Text("Protection").note()) {
-                    LabeledContent { Text(store.authorized ? "Actif" : "Inactif").note() } label: {
-                        Label("Accès à Temps d'écran", systemImage: store.authorized ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
-                    }
-                    if !store.authorized { Button("Redonner l'accès") { Task { await store.authorize() } } }
-                    if let notifications {
-                        LabeledContent { Text(notifications == .authorized ? "Activées" : "Désactivées").note() } label: {
-                            Label("Notifications", systemImage: notifications == .authorized ? "bell.fill" : "bell.slash.fill")
+                    LabeledContent {
+                        Text(store.authorized ? "Actif" : "Inactif").note()
+                    } label: { TileLabel("Temps d'écran", icon: "checkmark.shield.fill", color: 0x30B55B) }
+                    if notifications != nil {
+                        Button(action: enableNotifications) {
+                            LabeledContent {
+                                Text(notificationsOn ? "Activées" : "Désactivées")
+                                    .foregroundStyle(notificationsOn ? .white.opacity(0.85) : Color(hex: 0xFFC9A0))
+                            } label: { TileLabel("Notifications", icon: "bell.fill", color: 0xF2484B) }
                         }
-                        if notifications != .authorized { Button("Activer les notifications", action: enableNotifications) }
+                        .disabled(notificationsOn)
+                        .accessibilityHint(notificationsOn ? "" : "Ouvre la demande d'iOS.")
+                    }
+                    Button { dismiss(); store.tab = .circle } label: {
+                        LabeledContent {
+                            HStack { Text("\(activeContacts) sur \(AppData.maxContacts)").note(); Chevron() }
+                        } label: { TileLabel("Proches", icon: "person.2.fill", color: 0x7457E8) }
+                    }
+                }.rowGlass()
+
+                Section(header: Text("Appareils").note()) {
+                    Button(action: link) {
+                        HStack { TileLabel("Relier un autre appareil", icon: "laptopcomputer.and.iphone", color: 0x2F8CF0); Spacer(); Chevron() }
                     }
                 }.rowGlass()
 
                 Section {
                     Button { supporting = true } label: {
-                        HStack {
-                            Label("Soutenir \(AppInfo.name)", systemImage: "heart.fill")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.bold()).opacity(0.6).accessibilityHidden(true)
+                        HStack { TileLabel("Soutenir l'app", icon: "heart.fill", color: 0xFF6F9E); Spacer(); Chevron() }
+                    }
+                    NavigationLink { HowItWorks() } label: { TileLabel("Comment ça marche", icon: "questionmark.circle.fill", color: 0x5B6273) }
+                    if let privacy = AppLinks.privacy {
+                        Link(destination: privacy) {
+                            HStack { TileLabel("Confidentialité", icon: "lock.fill", color: 0x5B6273); Spacer(); Chevron() }
                         }
                     }
-                } footer: { Text("L'app est gratuite. Contribuer est facultatif et ne débloque rien.").note() }
-                .rowGlass()
-
-                Section(header: Text("Comment ça marche").note()) {
-                    Label("Ajouter un blocage est libre. En retirer un demande une pause.", systemImage: "lock.fill")
-                    Label("Un proche accorde la pause. Sans réponse en 30 minutes, la demande expire.", systemImage: "person.2.fill")
-                    Label("À la fin de la pause, le blocage revient seul.", systemImage: "hourglass")
-                }.rowGlass()
-
-                Section {
-                    LabeledContent("Version") {
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "").note()
-                    }
+                } header: { Text(AppInfo.name).note() } footer: {
+                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .note().frame(maxWidth: .infinity).padding(.top, 12)
                 }.rowGlass()
             }
             .navigationTitle("Réglages")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
             .sheetBackground()
             .task(id: phase) { await readNotifications() }
         }
         .sheet(isPresented: $supporting) { SupportView() }
+        .sheet(isPresented: $linking) { LinkMacView() }
+        .sheet(item: $account, onDismiss: { if account == nil, linkingAfterAccount, store.session != nil { linkingAfterAccount = false; linking = true } }) {
+            AccountSheet(reason: $0)
+        }
+    }
+
+    @State private var linkingAfterAccount = false
+
+    private var notificationsOn: Bool { notifications == .authorized || notifications == .provisional }
+    private var activeContacts: Int { store.data.contacts.filter { $0.leaving == nil }.count }
+
+    @ViewBuilder private var accountRow: some View {
+        Section {
+            if let session = store.session {
+                NavigationLink { ProfileView() } label: {
+                    HStack(spacing: 14) {
+                        Avatar(name: session.name.isEmpty ? "?" : session.name, size: 50)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(session.name.isEmpty ? "Ton profil" : session.name).font(.title3.bold())
+                            Text("Profil et compte").font(.subheadline).note()
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            } else {
+                Button { account = .existing } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "person.crop.circle.fill").font(.system(size: 44)).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Te connecter").font(.title3.bold())
+                            Text("Pour inviter tes proches et relier ton Mac").font(.subheadline).note()
+                        }
+                        Spacer(); Chevron()
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }.rowGlass()
+    }
+
+    /// Ce qui manque en premier, avec le geste pour le régler. Une ligne verte quand tout va bien.
+    @ViewBuilder private var health: some View {
+        Section {
+            if !store.authorized {
+                HealthCard(title: "Le blocage est inactif", text: "\(AppInfo.name) n'a plus accès à Temps d'écran.",
+                           action: "Redonner l'accès") { Task { await store.authorize() } }
+            } else if activeContacts == 0 {
+                HealthCard(title: "Personne ne garde la clé", text: "Sans proche, personne ne peut t'accorder de pause.",
+                           action: "Inviter un proche") { dismiss(); store.tab = .circle }
+            } else if notifications != nil, !notificationsOn {
+                HealthCard(title: "Une chose à régler", text: "Sans notifications, tu ne sauras pas quand ton proche répond.",
+                           action: "Activer les notifications", run: enableNotifications)
+            } else if notifications != nil {
+                Label { Text("**Tout est en place.** Accès, notifications et proches.") } icon: {
+                    Image(systemName: "checkmark.shield.fill").foregroundStyle(Color(hex: 0x7CF2C4))
+                }
+                .font(.subheadline)
+                .listRowBackground(Color(hex: 0x7CF2C4).opacity(0.12))
+            }
+        }
+    }
+
+    private func link() {
+        if store.session == nil { linkingAfterAccount = true; account = .linkMac } else { linking = true }
     }
 
     private func readNotifications() async {
@@ -95,4 +167,67 @@ struct SettingsView: View {
             await readNotifications()
         }
     }
+}
+
+extension AccountSheet.Reason: Identifiable {
+    var id: String { title }
+}
+
+private struct HealthCard: View {
+    let title: String
+    let text: String
+    let action: String
+    var run: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NimbusView(mood: .waiting, size: 44).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.headline)
+                Text(text).font(.subheadline).note().fixedSize(horizontal: false, vertical: true)
+                Button(action, action: run).buttonStyle(SmallButton())
+            }
+        }
+        .padding(.vertical, 6)
+        .listRowBackground(LinearGradient(colors: [Color(hex: 0xFFC9A0).opacity(0.22), .white.opacity(0.08)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct HowItWorks: View {
+    var body: some View {
+        List {
+            Section {
+                Label("Ajouter un blocage est libre. En retirer un demande une pause.", systemImage: "lock.fill")
+                Label("Tu demandes une pause à un proche. Sans réponse en 30 minutes, elle expire : tu peux la refaire à quelqu'un d'autre.", systemImage: "person.2.fill")
+                Label("À la fin de la pause, le blocage revient seul.", systemImage: "hourglass")
+                Label("Trois proches au plus. Un proche retiré reste en place encore 3 heures.", systemImage: "person.crop.circle.badge.minus")
+            }.rowGlass()
+        }
+        .navigationTitle("Comment ça marche")
+        .sheetBackground()
+    }
+}
+
+/// Un libellé de réglage : icône blanche sur une tuile de couleur.
+struct TileLabel: View {
+    let title: String
+    let icon: String
+    let color: UInt32
+    init(_ title: String, icon: String, color: UInt32) { self.title = title; self.icon = icon; self.color = color }
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(.white)
+        } icon: {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Color(hex: color), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+    }
+}
+
+struct Chevron: View {
+    var body: some View { Image(systemName: "chevron.right").font(.footnote.bold()).opacity(0.6).accessibilityHidden(true) }
 }

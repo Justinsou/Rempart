@@ -118,7 +118,7 @@ final class AppStore: ObservableObject {
         if authorized { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
     }
 
-    func finishOnboarding() { change { $0.onboarded = true } }
+    func finishOnboarding() { change { $0.onboarded = true; $0.since = .now } }
 
     // MARK: Apps et sites
 
@@ -170,17 +170,34 @@ final class AppStore: ObservableObject {
         if Self.usesCloud, let contact, !data.contacts.contains(where: { $0.id == id }) { Task { await cloud.forget(contact) } }
     }
     func keepContact(_ id: UUID) { change { $0.keepContact(id) } }
-    func moveContacts(from: IndexSet, to: Int) { change { $0.contacts.move(fromOffsets: from, toOffset: to) } }
 
     // MARK: Pauses
 
-    func ask(minutes: Int, message: String) async {
+    /// Envoie la demande à un seul proche. Renvoie vrai si elle est partie.
+    @discardableResult
+    func ask(minutes: Int, message: String, to contact: UUID) async -> Bool {
+        await send { try $0.ask(minutes: minutes, message: message, to: contact, now: .now) }
+    }
+
+    /// La même demande, à quelqu'un d'autre. L'ancienne est annulée sur le serveur.
+    @discardableResult
+    func askAgain(to contact: UUID) async -> Bool {
+        let old = data.request
+        let sent = await send { try $0.askAgain(to: contact, now: .now) }
+        if sent, Self.usesCloud, !isReviewer, let old, old.status == .pending { Task { try? await cloud.cancel(old.id) } }
+        return sent
+    }
+
+    func deleteRequest(_ id: UUID) { change { $0.deleteRequest(id) } }
+
+    private func send(_ make: (inout AppData) throws -> Void) async -> Bool {
         var draft = data
         do {
-            try draft.ask(minutes: minutes, message: message, now: .now)
+            try make(&draft)
             let request = draft.request!
             if !isReviewer { try await gateway.send(request) }
             data.request = request
+            data.history = draft.history
             Vault.save(data)
             if isReviewer {
                 // Démo pour l'équipe d'Apple : le proche fictif accepte après quelques secondes.
@@ -189,13 +206,14 @@ final class AppStore: ObservableObject {
                     answer(request.id, approved: true)
                 }
             }
-        } catch { alert = error.localizedDescription }
+            return true
+        } catch { alert = error.localizedDescription; return false }
     }
 
-    /// Le message à envoyer au proche dont c'est le tour.
-    func requestMessage(_ now: Date = .now) -> Outgoing? {
+    /// Le message à envoyer au proche qui a reçu la demande.
+    func requestMessage() -> Outgoing? {
         guard Self.usesCloud, !isReviewer, let r = data.request, r.status == .pending,
-              let contact = r.currentContact(now), let session else { return nil }
+              let contact = r.contact, let session else { return nil }
         return Outgoing.request(r, to: contact, link: CloudGateway.requestLink(r.id), from: session.name)
     }
 
@@ -325,11 +343,17 @@ struct Outgoing: Identifiable {
     let text: String
 
     static func invite(_ c: Contact, link: URL, from name: String) -> Outgoing {
-        Outgoing(contact: c, text: "Salut \(c.name), j'utilise \(AppInfo.name) pour passer moins de temps sur mon téléphone. Accepterais-tu d'être la personne qui m'accorde mes pauses ? Ouvre ce lien pour accepter : \(link.absoluteString)")
+        Outgoing(contact: c, text: invitation(to: c.name, from: name) + " Ouvre ce lien pour accepter : \(link.absoluteString)")
+    }
+
+    /// Le texte de l'invitation, montré tel quel avant l'envoi.
+    static func invitation(to contact: String, from name: String) -> String {
+        let me = name.isEmpty ? "" : ", c'est \(name)"
+        return "Salut \(contact)\(me). J'utilise \(AppInfo.name) pour décrocher de mon téléphone. Accepterais-tu de décider de mes pauses ? Tu pourras toujours dire non."
     }
 
     static func request(_ r: PauseRequest, to c: Contact, link: URL, from name: String) -> Outgoing {
-        let reason = r.message.isEmpty ? "" : " Raison : « \(r.message) »."
+        let reason = r.message.isEmpty ? "" : " Pourquoi : « \(r.message) »."
         return Outgoing(contact: c, text: "Salut \(c.name), je te demande une pause de \(r.minutes) min sur mon téléphone.\(reason) Réponds ici : \(link.absoluteString)")
     }
 }

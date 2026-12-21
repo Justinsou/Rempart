@@ -1,27 +1,39 @@
 import SwiftUI
 
+/// Demander une pause à un proche, puis attendre sa réponse.
+/// Une demande va à une seule personne. Sans réponse, on la refait à quelqu'un d'autre.
 struct PauseView: View {
     @EnvironmentObject var store: AppStore
     @State private var length = PauseLength.quarter
     @State private var message = ""
+    @State private var chosen: UUID?
     @State private var sending = false
     @State private var outgoing: Outgoing?
+    @FocusState private var writing: Bool
 
     var body: some View {
         NavigationStack {
-            List {
-                if store.data.isPaused(.now), let end = store.data.pause?.end {
-                    Section { Text("Ta pause finit à \(end.formatted(date: .omitted, time: .shortened)).") }.rowGlass()
-                } else if let r = store.data.request, r.status == .pending { pending(r) } else { form }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    switch phase {
+                    case 2: paused
+                    case 1: if let r = store.data.request { pending(r) }
+                    default: form
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .scrollDismissesKeyboard(.interactively)
             .motion(Motion.move, value: phase)
             .navigationTitle("Pauses")
             .settingsButton()
-            .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { ZStack(alignment: .bottom) { action }.fading(Motion.enter, value: phase) }
             .moodBackground()
             .share($outgoing)
         }
+        .onAppear(perform: pickDefault)
+        .onChange(of: store.data.contacts) { pickDefault() }
     }
 
     /// Formulaire, demande envoyée, ou pause : l'écran glisse de l'un à l'autre.
@@ -29,99 +41,272 @@ struct PauseView: View {
         store.data.isPaused(.now) ? 2 : store.data.request?.status == .pending ? 1 : 0
     }
 
+    private var contacts: [Contact] { store.data.contacts.filter { $0.leaving == nil } }
+    private var target: Contact? { contacts.first { $0.id == chosen && $0.isUsable(.now) } }
+    private var reason: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Le premier proche prêt, tant que la personne n'en a pas choisi un autre.
+    private func pickDefault() {
+        if target == nil { chosen = contacts.first { $0.isUsable(.now) }?.id }
+    }
+
+    // MARK: Demander
+
     @ViewBuilder private var form: some View {
-        Intro(text: "Besoin d'une app bloquée ? Demande une pause : un proche l'accepte ou la refuse, puis tout se rebloque à la fin.")
-        if let note = lastAnswer { Section { Text(note) }.rowGlass() }
-        Section(header: Text("Combien de temps ?").note()) {
-            Picker("Durée", selection: $length) { ForEach(PauseLength.allCases) { Text($0.label).tag($0) } }
-                .pickerStyle(.segmented)
-        }.rowGlass()
-        Section(header: Text("Pourquoi ? (facultatif)").note(), footer: Text("Ton proche verra cette phrase.").note()) {
-            TextField("Raison", text: $message, prompt: Text("Pourquoi cette pause ?").foregroundStyle(.white.opacity(0.7)), axis: .vertical).lineLimit(2...4)
-        }.rowGlass()
+        if let last = store.data.request, last.status == .denied || last.status == .expired { answered(last) }
+
+        Text("Un proche accepte ou refuse. À la fin, tout se rebloque seul.")
+            .note().fixedSize(horizontal: false, vertical: true)
+
+        section("Combien de temps ?") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
+                ForEach(PauseLength.allCases) { l in
+                    Choice(title: l.label, selected: length == l) { length = l }
+                }
+            }
+        }
+
+        section("Demander à") {
+            if contacts.isEmpty {
+                Text("Ajoute d'abord un proche dans l'onglet Proches.").note()
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(contacts) { c in ContactChoice(contact: c, selected: c.id == chosen) { chosen = c.id } }
+                }
+            }
+        }
+
+        section("Pourquoi ?") {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Pourquoi", text: $message,
+                          prompt: Text("Ex. : appeler ma sœur sur Messenger").foregroundStyle(.white.opacity(0.7)),
+                          axis: .vertical)
+                    .lineLimit(3...6)
+                    .focused($writing)
+                    .padding(14)
+                    .frame(minHeight: 96, alignment: .topLeading)
+                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.white.opacity(writing ? 0.9 : 0.45), lineWidth: writing ? 2 : 1.5))
+                    .onChange(of: message) { _, new in
+                        if new.count > PauseRequest.maxReason { message = String(new.prefix(PauseRequest.maxReason)) }
+                    }
+                    .accessibilityLabel("Pourquoi cette pause ?")
+                    .accessibilityHint("Obligatoire. \(target?.name ?? "Ton proche") lira cette phrase.")
+                Text("\(target?.name ?? "Ton proche") lira cette phrase.").font(.footnote).note()
+            }
+        }
+
         #if DEBUG
         if !store.data.contacts.contains(where: { $0.isUsable(.now) }) {
-            Section(header: Text("Démo").note()) { Button("Sauter l'heure d'attente du proche") { store.demoSkipDelay() } }.rowGlass()
+            Button("Démo : sauter l'attente du proche") { store.demoSkipDelay() }.font(.footnote)
         }
         #endif
     }
 
+    /// Refusée ou sans réponse : on redemande, au même ou à quelqu'un d'autre.
+    private func answered(_ r: PauseRequest) -> some View {
+        let name = r.contact?.name ?? "Ton proche"
+        let others = contacts.filter { $0.id != r.contact?.id && $0.isUsable(.now) }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(r.status == .denied ? "\(name) a dit non cette fois-ci." : "\(name) n'a pas répondu à temps.")
+                .font(.headline)
+            Text("« \(r.message) » · \(Self.duration(r.minutes))").font(.subheadline).note()
+            ForEach(others) { c in
+                Button("Demander à \(c.name)") { again(c.id) }.buttonStyle(BigButton())
+            }
+            if r.status == .expired, let c = r.contact, contacts.contains(where: { $0.id == c.id && $0.isUsable(.now) }) {
+                Button("Redemander à \(c.name)") { again(c.id) }
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .padding(16)
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .contain)
+    }
+
+    // MARK: Attendre
+
+    @ViewBuilder private func pending(_ r: PauseRequest) -> some View {
+        let name = r.contact?.name ?? "ton proche"
+        VStack(spacing: 12) {
+            NimbusView(mood: .waiting, size: 150)
+            Text("Demande envoyée à \(name)".tied).font(.title2.bold()).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            Text("\(Self.duration(r.minutes)) · « \(r.message) »").multilineTextAlignment(.center).note()
+            Text("Sans réponse, elle expire à \(r.expires.formatted(date: .omitted, time: .shortened)).")
+                .font(.subheadline).note()
+        }
+        .frame(maxWidth: .infinity)
+
+        if store.isReviewer {
+            Text("Compte de démonstration : le proche fictif accepte dans quelques secondes.").font(.subheadline).note()
+        }
+
+        let others = contacts.filter { $0.id != r.contact?.id && $0.isUsable(.now) }
+        VStack(spacing: 0) {
+            ForEach(others) { c in
+                Button { again(c.id) } label: {
+                    HStack(spacing: 12) {
+                        Avatar(name: c.name, size: 36)
+                        Text("Demander plutôt à \(c.name)")
+                        Spacer()
+                        Image(systemName: "arrow.uturn.right").accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16).frame(minHeight: 56).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Annule la demande à \(name) et l'envoie à \(c.name).")
+                Divider().overlay(.white.opacity(0.15)).padding(.leading, 64)
+            }
+            Button(role: .destructive) { store.cancelRequest() } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "xmark.circle.fill").frame(width: 36).accessibilityHidden(true)
+                    Text("Annuler la demande")
+                    Spacer()
+                }
+                .foregroundStyle(Color(hex: 0xFFC9C9))
+                .padding(.horizontal, 16).frame(minHeight: 56).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+
+        #if DEBUG
+        HStack {
+            Button("Démo : oui") { store.answer(r.id, approved: true) }
+            Spacer()
+            Button("Démo : non") { store.answer(r.id, approved: false) }
+        }
+        .font(.footnote).frame(minHeight: 44)
+        #endif
+    }
+
+    private var paused: some View {
+        VStack(spacing: 12) {
+            NimbusView(mood: .pause, size: 150)
+            if let end = store.data.pause?.end {
+                Text("Ta pause finit à \(end.formatted(date: .omitted, time: .shortened)).")
+                    .font(.title3.bold()).multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Action
+
     /// Une seule action principale, toujours atteignable au pouce.
     @ViewBuilder private var action: some View {
-        if store.data.isPaused(.now) {
-            Button("Rebloquer maintenant") { store.endPause() }.buttonStyle(BigButton()).bottomBar()
-        } else if store.data.request?.status != .pending {
+        switch phase {
+        case 2: Button("Rebloquer maintenant") { store.endPause() }.buttonStyle(BigButton()).bottomBar()
+        case 1:
+            if let next = store.requestMessage() {
+                Button("Envoyer le lien à \(next.contact.name)", systemImage: "square.and.arrow.up") { outgoing = next }
+                    .buttonStyle(BigButton()).bottomBar()
+            }
+        default:
             VStack(spacing: 8) {
-                Button(sending ? "Envoi…" : "Envoyer la demande", action: send)
+                Button(sending ? "Envoi…" : target.map { "Demander à \($0.name)" } ?? "Demander une pause", action: send)
                     .buttonStyle(BigButton())
-                    .disabled(sending || !store.data.contacts.contains { $0.isUsable(.now) })
-                Text(order).font(.footnote).note().multilineTextAlignment(.center)
+                    .disabled(sending || target == nil || reason.isEmpty)
+                if let missing { Text(missing).font(.footnote).note().multilineTextAlignment(.center) }
             }
             .bottomBar()
         }
     }
 
+    /// Ce qui manque pour envoyer, dit en clair sous le bouton.
+    private var missing: String? {
+        if target == nil {
+            if contacts.isEmpty { return "Ajoute d'abord un proche." }
+            if let date = contacts.filter(\.joined).map(\.usableAt).min(), date > .now {
+                return "Ton proche pourra recevoir une demande à \(date.formatted(date: .omitted, time: .shortened))."
+            }
+            return "Ton proche doit d'abord ouvrir son invitation."
+        }
+        return reason.isEmpty ? "Écris pourquoi pour envoyer la demande." : nil
+    }
+
     private func send() {
+        guard let target else { return }
         sending = true
+        writing = false
         Task {
-            await store.ask(minutes: length.minutes(from: .now), message: message)
-            sending = false
-            if store.data.request?.status == .pending {
+            if await store.ask(minutes: length.minutes(from: .now), message: reason, to: target.id) {
                 message = ""
                 outgoing = store.requestMessage()
             }
+            sending = false
         }
     }
 
-    private var order: String {
-        let names = store.data.contacts.filter { $0.isUsable(.now) }.map(\.name)
-        guard let first = names.first else {
-            guard let date = store.data.contacts.map(\.usableAt).min() else { return "Ajoute d'abord un proche." }
-            return "Ton proche pourra recevoir une demande à partir de \(date.formatted(date: .omitted, time: .shortened))."
-        }
-        return names.count == 1 ? "La demande ira à \(first)." : "Ordre : \(names.joined(separator: ", puis ")). Chaque proche a 10 minutes pour répondre."
+    private func again(_ id: UUID) {
+        Task { if await store.askAgain(to: id) { outgoing = store.requestMessage() } }
     }
 
-    private var lastAnswer: String? {
-        switch store.data.request?.status {
-        case .denied: "Ton proche a dit non cette fois-ci."
-        case .expired: "Personne n'a répondu à temps. Tu peux redemander."
-        default: nil
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            content()
         }
     }
 
-    @ViewBuilder private func pending(_ r: PauseRequest) -> some View {
-        let current = r.currentContact(.now)
-        Section(header: Text("Pause demandée : \(r.minutes < 60 ? "\(r.minutes) min" : "\(r.minutes / 60) h \(r.minutes % 60 == 0 ? "" : String(format: "%02d", r.minutes % 60))")").note()) {
-            ForEach(r.contacts) { c in
-                HStack {
-                    Text(c.name)
-                    Spacer()
-                    if c.id == current?.id { Text("À son tour").font(.subheadline.bold()) }
+    static func duration(_ minutes: Int) -> String {
+        if minutes < 60 { return "\(minutes) min" }
+        let rest = minutes % 60
+        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(String(format: "%02d", rest))"
+    }
+}
+
+/// Une pastille qu'on choisit parmi d'autres.
+struct Choice: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(selected ? Color(hex: 0x14103A) : .white)
+                .background(selected ? .white : .white.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fading(Motion.press, value: selected)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Un proche à qui envoyer la demande. Grisé tant qu'il n'est pas prêt, avec la raison.
+private struct ContactChoice: View {
+    let contact: Contact
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let ready = contact.isUsable(.now)
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Avatar(name: contact.name, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(contact.name).font(.headline)
+                    if !ready { Text(contact.status).font(.footnote).opacity(0.85) }
                 }
+                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title3)
+                    .opacity(ready ? 1 : 0.4)
+                    .contentTransition(Motion.reduced ? .identity : .symbolEffect(.replace))
+                    .accessibilityHidden(true)
             }
-            if !r.message.isEmpty { Text("« \(r.message) »").opacity(0.85) }
-        }.rowGlass()
-        if let next = store.requestMessage() {
-            Section {
-                Button("Envoyer le lien à \(next.contact.name)", systemImage: "square.and.arrow.up") { outgoing = next }
-            } footer: {
-                Text("Ton proche répond depuis le lien du message. Si personne ne répond en 10 minutes, écris au suivant.").note()
-            }.rowGlass()
+            .padding(.horizontal, 14).frame(minHeight: 60)
+            .background(.white.opacity(selected && ready ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(.white.opacity(selected && ready ? 0.9 : 0), lineWidth: 2))
+            .contentShape(Rectangle())
         }
-        if store.isReviewer {
-            Section { Text("Compte de démonstration : le proche fictif accepte dans quelques secondes.") }.rowGlass()
-        }
-        Section { Button("Annuler la demande") { store.cancelRequest() } } footer: {
-            Text("Sans réponse, elle expire à \(r.created.addingTimeInterval(PauseRequest.lifetime).formatted(date: .omitted, time: .shortened)).").note()
-        }.rowGlass()
-        #if DEBUG
-        Section {
-            Button("Répondre oui") { store.answer(r.id, approved: true) }
-            Button("Répondre non") { store.answer(r.id, approved: false) }
-        } header: { Text("Démo").note() } footer: {
-            Text("Version de développement : rien n'a été envoyé. Réponds ici à la place de ton proche.").note()
-        }.rowGlass()
-        #endif
+        .buttonStyle(.plain)
+        .disabled(!ready)
+        .accessibilityAddTraits(selected && ready ? .isSelected : [])
     }
 }

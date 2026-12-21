@@ -4,6 +4,8 @@ struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var support = SupportState.shared
     @State private var supporting = false
+    @State private var celebrating = false
+    @AppStorage("milestone7") private var celebrated = false
 
     var body: some View {
         let mood = store.mood(.now)
@@ -20,7 +22,7 @@ struct HomeView: View {
                         }
                         Spacer(minLength: 0)
                         if mood == .calm, store.blockedCount > 0, support.invite.isDue(.now) {
-                            SupportCard { supporting = true }.padding(.bottom, 12)
+                            SupportCard { supporting = true }.padding(.bottom, 12).transition(Motion.rise)
                         }
                     }
                     .padding(.horizontal, 24)
@@ -38,6 +40,16 @@ struct HomeView: View {
             .moodBackground(mood)
         }
         .sheet(isPresented: $supporting) { SupportView() }
+        .sheet(isPresented: $celebrating) { Milestone { celebrated = true; celebrating = false } give: {
+            celebrated = true; celebrating = false
+            Task { try? await Task.sleep(for: .milliseconds(450)); supporting = true }
+        } }
+        .task(id: mood) {
+            // Une semaine après l'activation, une seule fois, quand tout est calme.
+            guard mood == .calm, !celebrated, let since = store.data.since, Date.now.timeIntervalSince(since) >= 7 * 86400 else { return }
+            try? await Task.sleep(for: .seconds(1))
+            celebrating = true
+        }
     }
 
     @ViewBuilder private func content(_ mood: MascotMood) -> some View {
@@ -50,15 +62,28 @@ struct HomeView: View {
             }
         case .waiting:
             Text("Demande en attente").bigTitle()
-            if let c = store.data.request?.currentContact(.now) { Text("C'est au tour de \(c.name) de répondre.").opacity(0.85) }
+            if let r = store.data.request, let c = r.contact {
+                Text("\(c.name) a reçu ta demande. Sans réponse, elle expire à \(r.expires.formatted(date: .omitted, time: .shortened)).".tied)
+                    .multilineTextAlignment(.center).opacity(0.85)
+            }
         case .broken:
             Text("Blocage inactif").bigTitle()
             Text("\(AppInfo.name) n'a plus accès à Temps d'écran.".tied).multilineTextAlignment(.center).opacity(0.85)
         default:
             Text(store.blockedCount == 0 ? "Rien n'est bloqué" : "Protégé").bigTitle()
             Text(store.blockedCount == 0 ? "Choisis les apps qui te prennent trop de temps.".tied
-                 : "\(store.blockedCount) blocage\(store.blockedCount > 1 ? "s" : "") en place.")
+                 : "\(store.blockedCount) blocage\(store.blockedCount > 1 ? "s" : "") · \(ready)")
                 .multilineTextAlignment(.center).opacity(0.85)
+        }
+    }
+
+    /// « Marie et Léo sont prêts ».
+    private var ready: String {
+        let names = store.data.contacts.filter { $0.isUsable(.now) && $0.leaving == nil }.map(\.name)
+        switch names.count {
+        case 0: return "aucun proche prêt"
+        case 1: return "\(names[0]) est prêt"
+        default: return names.dropLast().joined(separator: ", ") + " et \(names.last!) sont prêts"
         }
     }
 
@@ -78,12 +103,14 @@ struct HomeView: View {
 private struct Countdown: View {
     let end: Date
     let finished: () -> Void
+    /// Suit la taille du texte choisie dans les réglages de l'iPhone.
+    @ScaledMetric(relativeTo: .largeTitle) private var digits: CGFloat = 56
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let left = max(0, Int(end.timeIntervalSince(context.date).rounded()))
             Text(Duration.seconds(left).formatted(.time(pattern: left >= 3600 ? .hourMinuteSecond : .minuteSecond)))
-                .font(.system(size: 56, weight: .semibold, design: .rounded)).monospacedDigit()
+                .font(.system(size: digits, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .contentTransition(Motion.reduced ? .identity : .numericText(countsDown: true))
                 .motion(.snappy(duration: 0.3), value: left)
@@ -95,5 +122,31 @@ private struct Countdown: View {
             try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow) + 0.2))
             if !Task.isCancelled { finished() }
         }
+    }
+}
+
+/// Une semaine après l'activation. Le bouton principal remercie ; le don n'est qu'un lien.
+private struct Milestone: View {
+    let close: () -> Void
+    let give: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            NimbusView(mood: .pause, size: 180)
+            Text("7 JOURS").font(.footnote.weight(.bold)).tracking(1.5).note()
+            Text("Une semaine avec \(AppInfo.name).".tied).bigTitle()
+            Text("Bravo. C'est toi qui as tenu.").opacity(0.9)
+            Spacer()
+            Button("Merci Nimbus", action: close).buttonStyle(BigButton())
+            HStack(spacing: 4) {
+                Text("Envie de remercier Nimbus ?").note()
+                Button("Faire un don", action: give).bold().underline().frame(minHeight: 44)
+            }
+            .font(.subheadline)
+        }
+        .padding(.horizontal, 24).padding(.bottom, 12)
+        .moodBackground(.pause)
+        .sensoryFeedback(.success, trigger: true)
     }
 }

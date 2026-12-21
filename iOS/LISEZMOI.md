@@ -16,7 +16,7 @@ Ouvrir `Rempart.xcodeproj`. Le nom affiché se change à un seul endroit : [Conf
 ## Règles en place
 
 - Trois proches au maximum. Un nouveau proche est disponible après 1 h.
-- Chaque proche a 10 minutes pour répondre, puis la demande passe au suivant. Elle expire après 30 minutes.
+- Une demande va à un seul proche, avec une raison obligatoire. Sans réponse en 30 minutes, elle expire : on la refait à quelqu'un d'autre.
 - Une pause dure au moins 15 minutes : c'est le minimum d'iOS.
 - Hors pause, on peut ajouter un blocage, pas en retirer.
 - On peut rebloquer avant la fin d'une pause, sans l'accord de personne.

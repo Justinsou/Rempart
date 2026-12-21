@@ -4,6 +4,11 @@ final class RulesTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     private func after(_ minutes: Double) -> Date { t0.addingTimeInterval(minutes * 60) }
 
+    /// Demande au premier proche, avec une raison.
+    private func ask(_ d: inout AppData, _ minutes: Int = 15, to i: Int = 0, at now: Date) throws {
+        try d.ask(minutes: minutes, message: "Appeler ma sœur", to: d.contacts[i].id, now: now)
+    }
+
     private func ready(_ names: [String] = ["Ana", "Ben", "Cléo"]) throws -> AppData {
         var d = AppData()
         for n in names { try d.addContact(name: n, handle: "\(n.lowercased().prefix(2))@exemple.ca", now: t0) }
@@ -23,41 +28,80 @@ final class RulesTests: XCTestCase {
 
     func testUnProcheAttendTrenteMinutes() throws {
         var d = try ready(["Ana"])
-        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(29))) {
+        XCTAssertThrowsError(try ask(&d, at: after(29))) {
             XCTAssertEqual($0 as? RuleError, .noUsableContact(after(30)))
         }
-        XCTAssertNoThrow(try d.ask(minutes: 15, message: "", now: after(30)))
+        XCTAssertNoThrow(try ask(&d, at: after(30)))
     }
 
-    func testUnNouveauProcheNePassePasDevant() throws {
+    func testUnNouveauProcheAttendSonTour() throws {
         var d = try ready(["Ana"])
         try d.addContact(name: "Ben", handle: "ben@exemple.ca", now: after(50))
-        try d.ask(minutes: 15, message: "", now: after(79))
+        XCTAssertThrowsError(try ask(&d, to: 1, at: after(79))) { XCTAssertEqual($0 as? RuleError, .noUsableContact(after(80))) }
+        try ask(&d, to: 0, at: after(79))
         XCTAssertEqual(d.request?.contacts.map(\.name), ["Ana"])
     }
 
-    func testEscaladePuisExpiration() throws {
+    func testUneDemandeVaAUnSeulProchePuisExpire() throws {
         var d = try ready()
         let s = after(60)
-        try d.ask(minutes: 30, message: "", now: s)
+        try ask(&d, 30, to: 1, at: s)
         let r = try XCTUnwrap(d.request)
-        XCTAssertEqual(r.currentContact(s)?.name, "Ana")
-        XCTAssertEqual(r.currentContact(s.addingTimeInterval(600))?.name, "Ben")
-        XCTAssertEqual(r.currentContact(s.addingTimeInterval(1200))?.name, "Cléo")
+        XCTAssertEqual(r.contacts.map(\.name), ["Ben"])
+        XCTAssertEqual(r.expires, s.addingTimeInterval(1800))
         XCTAssertNil(d.answer(r.id, approved: true, now: s.addingTimeInterval(1800)))
         XCTAssertEqual(d.request?.status, .expired)
         XCTAssertFalse(d.isPaused(s.addingTimeInterval(1801)))
+    }
+
+    func testLaRaisonEstObligatoire() throws {
+        var d = try ready()
+        XCTAssertThrowsError(try d.ask(minutes: 15, message: "  \n ", to: d.contacts[0].id, now: after(60))) {
+            XCTAssertEqual($0 as? RuleError, .missingReason)
+        }
+        try d.ask(minutes: 15, message: "  Appeler ma sœur ", to: d.contacts[0].id, now: after(60))
+        XCTAssertEqual(d.request?.message, "Appeler ma sœur")
+    }
+
+    func testRedemanderAQuelquUnDAutre() throws {
+        var d = try ready()
+        try ask(&d, 30, to: 0, at: after(60))
+        let first = d.request!.id
+        XCTAssertThrowsError(try d.askAgain(to: d.contacts[0].id, now: after(61))) { XCTAssertEqual($0 as? RuleError, .sameContact) }
+        try d.askAgain(to: d.contacts[1].id, now: after(62))
+        XCTAssertEqual(d.request?.contact?.name, "Ben")
+        XCTAssertEqual(d.request?.minutes, 30)
+        XCTAssertEqual(d.history?.first?.id, first)
+        XCTAssertEqual(d.history?.first?.status, .cancelled)
+        // Expirée : on peut la refaire au même proche.
+        d.refresh(after(62 + 30))
+        try d.askAgain(to: d.contacts[1].id, now: after(93))
+        XCTAssertEqual(d.request?.status, .pending)
+    }
+
+    func testSupprimerUneDemandeTerminee() throws {
+        var d = try ready()
+        try ask(&d, at: after(60))
+        let id = d.request!.id
+        d.deleteRequest(id)
+        XCTAssertNotNil(d.request, "une demande en attente ne s'efface pas")
+        d.cancelRequest()
+        try ask(&d, to: 1, at: after(61))
+        XCTAssertEqual(d.requests(to: d.contacts[0].id).map(\.id), [id])
+        d.deleteRequest(id)
+        XCTAssertTrue(d.requests(to: d.contacts[0].id).isEmpty)
+        XCTAssertEqual(d.requests(to: d.contacts[1].id).count, 1)
     }
 
     func testOuiOuvreUnePauseQuiSeTermine() throws {
         var d = try ready()
         d.addSite("youtube.com")
         XCTAssertThrowsError(try d.removeSite("youtube.com", now: after(60)))
-        try d.ask(minutes: 15, message: "", now: after(60))
-        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(61))) { XCTAssertEqual($0 as? RuleError, .alreadyPending) }
+        try ask(&d, at: after(60))
+        XCTAssertThrowsError(try ask(&d, at: after(61))) { XCTAssertEqual($0 as? RuleError, .alreadyPending) }
         XCTAssertEqual(d.answer(d.request!.id, approved: true, now: after(62))?.end, after(77))
         XCTAssertTrue(d.canLoosen(after(70)))
-        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(70))) { XCTAssertEqual($0 as? RuleError, .alreadyPaused) }
+        XCTAssertThrowsError(try ask(&d, at: after(70))) { XCTAssertEqual($0 as? RuleError, .alreadyPaused) }
         XCTAssertFalse(d.canLoosen(after(77)))
         d.refresh(after(77))
         XCTAssertNil(d.pause)
@@ -65,11 +109,11 @@ final class RulesTests: XCTestCase {
 
     func testNonOuAnnulationNOuvreRien() throws {
         var d = try ready()
-        try d.ask(minutes: 15, message: "", now: after(60))
+        try ask(&d, at: after(60))
         let id = d.request!.id
         XCTAssertNil(d.answer(id, approved: false, now: after(61)))
         XCTAssertNil(d.answer(id, approved: true, now: after(61)))
-        try d.ask(minutes: 15, message: "", now: after(62))
+        try ask(&d, to: 1, at: after(62))
         d.cancelRequest()
         XCTAssertNil(d.answer(d.request!.id, approved: true, now: after(63)))
         XCTAssertNil(d.pause)
@@ -100,7 +144,7 @@ final class RulesTests: XCTestCase {
     func testFinirUnePauseAvantLHeure() throws {
         var d = try ready()
         d.addSite("youtube.com")
-        try d.ask(minutes: 60, message: "", now: after(60))
+        try ask(&d, 60, at: after(60))
         XCTAssertNotNil(d.answer(d.request!.id, approved: true, now: after(61)))
         d.endPause()
         XCTAssertFalse(d.canLoosen(after(62)))
@@ -129,9 +173,9 @@ final class RulesTests: XCTestCase {
         XCTAssertFalse(i.isDue(after(20 * 60)))
         XCTAssertTrue(i.isDue(after(day)))
         i.later = after(day)
-        XCTAssertFalse(i.isDue(after(14 * day)))
-        XCTAssertTrue(i.isDue(after(15 * day)))
-        i.thanked = after(15 * day)
+        XCTAssertFalse(i.isDue(after(30 * day)))
+        XCTAssertTrue(i.isDue(after(31 * day)))
+        i.thanked = after(31 * day)
         XCTAssertFalse(i.isDue(after(2000 * day)))
     }
 
@@ -155,9 +199,9 @@ final class RulesTests: XCTestCase {
         try d.addContact(name: "Ana", handle: "an@exemple.ca", now: t0, invite: true)
         d.onboarded = true
         XCTAssertFalse(d.contacts[0].isUsable(after(120)))
-        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(120))) { XCTAssertEqual($0 as? RuleError, .notJoined) }
+        XCTAssertThrowsError(try ask(&d, at: after(120))) { XCTAssertEqual($0 as? RuleError, .notJoined) }
         d.contacts[0].awaitingInvite = nil
-        XCTAssertNoThrow(try d.ask(minutes: 15, message: "", now: after(120)))
+        XCTAssertNoThrow(try ask(&d, at: after(120)))
     }
 
     func testLesAnciensProchesRestentPrets() throws {
