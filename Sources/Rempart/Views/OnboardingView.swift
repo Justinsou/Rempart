@@ -17,24 +17,24 @@ struct OnboardingView: View {
 
         var title: String {
             switch self {
-            case .welcome: "Bienvenue dans Immerseal"
-            case .apps: "Quelles apps bloquer ?"
-            case .sites: "Quels sites bloquer ?"
-            case .profile: "Tes coordonnées"
-            case .contact: "Qui peut t'aider à tenir ?"
-            case .permissions: "Dernières autorisations"
-            case .promise: "Ta promesse"
+            case .welcome: String(localized: "Bienvenue dans Immerseal")
+            case .apps: String(localized: "Quelles apps bloquer ?")
+            case .sites: String(localized: "Quels sites bloquer ?")
+            case .profile: String(localized: "Tes coordonnées")
+            case .contact: String(localized: "Qui peut t'aider à tenir ?")
+            case .permissions: String(localized: "Dernières autorisations")
+            case .promise: String(localized: "Ta promesse")
             }
         }
         var subtitle: String {
             switch self {
-            case .welcome: "Un engagement pris à tête reposée, qui tient quand l'envie arrive."
-            case .apps: "Tu pourras en ajouter d'autres à tout moment."
-            case .sites: "Choisis dans les suggestions ou entre une adresse."
-            case .profile: "Pour que personne ne puisse approuver à ta place avec ton propre compte."
-            case .contact: "Cette personne reçoit tes demandes de pause et répond OUI ou NON."
-            case .permissions: "Elles permettent au blocage de tenir."
-            case .promise: "Rien n'est verrouillé avant la fin. Tu peux encore changer d'avis."
+            case .welcome: String(localized: "Un engagement pris à tête reposée, qui tient quand l'envie arrive.")
+            case .apps: String(localized: "Tu pourras en ajouter d'autres à tout moment.")
+            case .sites: String(localized: "Choisis dans les suggestions ou entre une adresse.")
+            case .profile: String(localized: "Pour que personne ne puisse approuver à ta place avec ton propre compte.")
+            case .contact: String(localized: "Cette personne reçoit tes demandes de pause et répond OUI ou NON.")
+            case .permissions: String(localized: "Elles permettent au blocage de tenir.")
+            case .promise: String(localized: "Rien n'est verrouillé avant la fin. Tu peux encore changer d'avis.")
             }
         }
     }
@@ -100,8 +100,8 @@ struct OnboardingView: View {
     }
 
     private var nextTitle: String {
-        if step == .contact && store.eligibleContacts.isEmpty { return "Plus tard" }
-        return "Continuer"
+        if step == .contact && store.eligibleContacts.isEmpty { return String(localized: "Plus tard") }
+        return String(localized: "Continuer")
     }
 
     private var profileReady: Bool {
@@ -125,9 +125,9 @@ struct OnboardingView: View {
         switch step {
         case .welcome:
             VStack(alignment: .leading, spacing: 18) {
-                feature("hand.raised.fill", "Bloque ce qui te distrait", "Les apps se ferment et les sites sont redirigés.")
-                feature("person.2.fill", "Un proche accorde les pauses", "Par Messages, sans rien installer de son côté.")
-                feature("lock.fill", "Difficile à défaire sur un coup de tête", "Ajouter est libre, retirer demande une pause.")
+                feature("hand.raised.fill", String(localized: "Bloque ce qui te distrait"), String(localized: "Les apps se ferment et les sites sont redirigés."))
+                feature("person.2.fill", String(localized: "Un proche accorde les pauses"), String(localized: "Par Messages, sans rien installer de son côté."))
+                feature("lock.fill", String(localized: "Difficile à défaire sur un coup de tête"), String(localized: "Ajouter est libre, retirer demande une pause."))
             }
             .padding(.horizontal, 56)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -161,12 +161,12 @@ struct OnboardingView: View {
         case .profile:
             Form {
                 Section {
-                    CheckedField(title: "Mon courriel", text: $myEmail, prompt: "toi@gmail.com") {
-                        Handle.isEmail($0) ? nil : "Il manque une partie, par exemple « .com »."
+                    CheckedField(title: String(localized: "Mon courriel"), text: $myEmail, prompt: "toi@gmail.com") {
+                        Handle.isEmail($0) ? nil : String(localized: "Il manque une partie, par exemple « .com ».")
                     }
                     .textContentType(.emailAddress)
-                    CheckedField(title: "Mon numéro", text: $myPhone, prompt: "+1 514 000 0000") {
-                        Handle.isPhone($0) ? nil : "Écris le numéro complet, avec l'indicatif."
+                    CheckedField(title: String(localized: "Mon numéro"), text: $myPhone, prompt: "+1 514 000 0000") {
+                        Handle.isPhone($0) ? nil : String(localized: "Écris le numéro complet, avec l'indicatif.")
                     }
                 } footer: {
                     Text("Les deux sont requis pour continuer. Ils restent sur ce Mac : indique ceux que tu utilises dans Messages.")
@@ -190,9 +190,9 @@ struct OnboardingView: View {
                             } trailing: {
                                 Button("Envoyer un test") {
                                     testNote = switch ApprovalService.shared.sendTest(to: c) {
-                                    case .sent: "Message test envoyé à \(c.name)."
-                                    case .draft: "Brouillon ouvert dans Messages : envoie-le."
-                                    default: "Pas parti : autorise Immerseal à contrôler Messages."
+                                    case .sent: String(localized: "Message test envoyé à \(c.name).")
+                                    case .draft: String(localized: "Brouillon ouvert dans Messages : envoie-le.")
+                                    default: String(localized: "Pas parti : autorise Immerseal à contrôler Messages.")
                                     }
                                 }
                             }
@@ -217,8 +217,8 @@ struct OnboardingView: View {
                 Section {
                     Toggle("Lancer Immerseal au démarrage du Mac", isOn: $login)
                         .onChange(of: login) { LoginItem.set(login) }
-                    ListRow(title: "Protection permanente",
-                            subtitle: "Bloque même si Immerseal est quitté. Mot de passe administrateur requis.") {
+                    ListRow(title: String(localized: "Protection permanente"),
+                            subtitle: String(localized: "Bloque même si Immerseal est quitté. Mot de passe administrateur requis.")) {
                         SymbolTile(symbol: "lock.shield.fill", color: .indigo)
                     } trailing: {
                         if daemon {
@@ -228,7 +228,7 @@ struct OnboardingView: View {
                                 .buttonStyle(GlassPill(small: true))
                         }
                     }
-                    ListRow(title: "Lire les réponses", subtitle: "Accès complet au disque, puis relance Immerseal.") {
+                    ListRow(title: String(localized: "Lire les réponses"), subtitle: String(localized: "Accès complet au disque, puis relance Immerseal.")) {
                         SymbolTile(symbol: "internaldrive.fill", color: .gray)
                     } trailing: {
                         Button("Ouvrir Réglages…") { SystemHealth.openPrivacy("Privacy_AllFiles") }
@@ -242,15 +242,16 @@ struct OnboardingView: View {
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
         case .promise:
-            let name = store.eligibleContacts.first?.name ?? "ton proche"
+            let name = store.eligibleContacts.first?.name ?? String(localized: "ton proche")
             let total = store.apps.count + store.sites.count
             VStack(alignment: .leading, spacing: 16) {
-                pact("lock.fill", total == 0 ? "Tu pourras choisir quoi bloquer ensuite."
-                     : "\(Fmt.plural(store.apps.count, "app")) et \(Fmt.plural(store.sites.count, "site")) \(total > 1 ? "seront tenus" : "sera tenu") à distance.")
-                pact("person.fill.checkmark", "Pour une pause, tu la demandes à \(name).")
-                pact("hourglass", "À la fin, tout se referme seul.")
+                pact("lock.fill", total == 0 ? String(localized: "Tu pourras choisir quoi bloquer ensuite.")
+                     : total == 1 ? String(localized: "\(Fmt.apps(store.apps.count)) et \(Fmt.sites(store.sites.count)) sera tenu à distance.")
+                     : String(localized: "\(Fmt.apps(store.apps.count)) et \(Fmt.sites(store.sites.count)) seront tenus à distance."))
+                pact("person.fill.checkmark", String(localized: "Pour une pause, tu la demandes à \(name)."))
+                pact("hourglass", String(localized: "À la fin, tout se referme seul."))
                 Spacer(minLength: 0)
-                HoldButton(title: "Maintiens pour t'engager", seconds: 1.5) { store.setOnboarded() }
+                HoldButton(title: String(localized: "Maintiens pour t'engager"), seconds: 1.5) { store.setOnboarded() }
                 Text("Ajouter un blocage restera toujours libre.").font(.caption).faded()
                     .frame(maxWidth: .infinity)
             }

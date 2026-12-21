@@ -63,15 +63,15 @@ struct HomeView: View {
         case .waiting:
             Text("Demande en attente").bigTitle()
             if let r = store.data.request, let c = r.contact {
-                Text("\(c.name) a reçu ta demande. Sans réponse, elle expire à \(r.expires.formatted(date: .omitted, time: .shortened)).".tied)
+                Text(String(localized: "\(c.name) a reçu ta demande. Sans réponse, elle expire à \(r.expires.formatted(date: .omitted, time: .shortened)).").tied)
                     .multilineTextAlignment(.center).opacity(0.85)
             }
         case .broken:
             Text("Blocage inactif").bigTitle()
-            Text("\(AppInfo.name) n'a plus accès à Temps d'écran.".tied).multilineTextAlignment(.center).opacity(0.85)
+            Text(String(localized: "\(AppInfo.name) n'a plus accès à Temps d'écran.").tied).multilineTextAlignment(.center).opacity(0.85)
         default:
-            Text(store.blockedCount == 0 ? "Rien n'est bloqué" : "Protégé").bigTitle()
-            Text(store.blockedCount == 0 ? "Choisis les apps qui te prennent trop de temps.".tied
+            Text(store.blockedCount == 0 ? String(localized: "Rien n'est bloqué") : String(localized: "Protégé")).bigTitle()
+            Text(store.blockedCount == 0 ? String(localized: "Choisis les apps qui te prennent trop de temps.").tied
                  : "\(store.blockedCount) blocage\(store.blockedCount > 1 ? "s" : "") · \(ready)")
                 .multilineTextAlignment(.center).opacity(0.85)
         }
@@ -81,9 +81,9 @@ struct HomeView: View {
     private var ready: String {
         let names = store.data.contacts.filter { $0.isUsable(.now) && $0.leaving == nil }.map(\.name)
         switch names.count {
-        case 0: return "aucun proche prêt"
-        case 1: return "\(names[0]) est prêt"
-        default: return names.dropLast().joined(separator: ", ") + " et \(names.last!) sont prêts"
+        case 0: return String(localized: "aucun proche prêt")
+        case 1: return String(localized: "\(names[0]) est prêt")
+        default: return names.dropLast().joined(separator: ", ") + String(localized: " et \(names.last!) sont prêts")
         }
     }
 
@@ -135,7 +135,7 @@ private struct Milestone: View {
             Spacer()
             NimbusView(mood: .pause, size: 180)
             Text("7 JOURS").font(.footnote.weight(.bold)).tracking(1.5).note()
-            Text("Une semaine avec \(AppInfo.name).".tied).bigTitle()
+            Text(String(localized: "Une semaine avec \(AppInfo.name).").tied).bigTitle()
             Text("Bravo. C'est toi qui as tenu.").opacity(0.9)
             Spacer()
             Button("Merci Nimbus", action: close).buttonStyle(BigButton())

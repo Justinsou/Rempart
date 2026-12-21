@@ -6,10 +6,10 @@ enum Tab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .dashboard: "Accueil"
-        case .blocks: "Blocages"
-        case .unlock: "Pauses"
-        case .circle: "Proches"
+        case .dashboard: String(localized: "Accueil")
+        case .blocks: String(localized: "Blocages")
+        case .unlock: String(localized: "Pauses")
+        case .circle: String(localized: "Proches")
         }
     }
     /// Mêmes icônes que la barre d'onglets de l'iPhone.

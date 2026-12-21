@@ -94,10 +94,10 @@ final class Flash: ObservableObject {
     @Published private(set) var note: Note?
     private var hiding: Task<Void, Never>?
 
-    func blocked(_ name: String) { show(Note(text: "\(name) est bloqué", locks: true, undo: nil), seconds: 2.4) }
+    func blocked(_ name: String) { show(Note(text: String(localized: "\(name) est bloqué"), locks: true, undo: nil), seconds: 2.4) }
     /// Remettre un blocage est toujours permis : on peut donc annuler un retrait.
     func removed(_ name: String, undo: @escaping () -> Void) {
-        show(Note(text: "\(name) n'est plus bloqué", locks: false, undo: undo), seconds: 6)
+        show(Note(text: String(localized: "\(name) n'est plus bloqué"), locks: false, undo: undo), seconds: 6)
     }
     func hide() { hiding?.cancel(); note = nil }
 

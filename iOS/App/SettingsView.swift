@@ -40,13 +40,13 @@ struct SettingsView: View {
                 Section(header: Text("Protection").note()) {
                     LabeledContent {
                         Text(store.authorized ? "Actif" : "Inactif").note()
-                    } label: { TileLabel("Temps d'écran", icon: "checkmark.shield.fill", color: 0x30B55B) }
+                    } label: { TileLabel(String(localized: "Temps d'écran"), icon: "checkmark.shield.fill", color: 0x30B55B) }
                     if notifications != nil {
                         Button(action: enableNotifications) {
                             LabeledContent {
-                                Text(notificationsOn ? "Activées" : "Désactivées")
+                                Text(notificationsOn ? String(localized: "Activées") : String(localized: "Désactivées"))
                                     .foregroundStyle(notificationsOn ? .white.opacity(0.85) : Color(hex: 0xFFC9A0))
-                            } label: { TileLabel("Notifications", icon: "bell.fill", color: 0xF2484B) }
+                            } label: { TileLabel(String(localized: "Notifications"), icon: "bell.fill", color: 0xF2484B) }
                         }
                         .disabled(notificationsOn)
                         .accessibilityHint(notificationsOn ? "" : "Ouvre la demande d'iOS.")
@@ -54,24 +54,41 @@ struct SettingsView: View {
                     Button { dismiss(); store.tab = .circle } label: {
                         LabeledContent {
                             HStack { Text("\(activeContacts) sur \(AppData.maxContacts)").note(); Chevron() }
-                        } label: { TileLabel("Proches", icon: "person.2.fill", color: 0x7457E8) }
+                        } label: { TileLabel(String(localized: "Proches"), icon: "person.2.fill", color: 0x7457E8) }
                     }
                 }.rowGlass()
 
                 Section(header: Text("Appareils").note()) {
                     Button(action: link) {
-                        HStack { TileLabel("Relier un autre appareil", icon: "laptopcomputer.and.iphone", color: 0x2F8CF0); Spacer(); Chevron() }
+                        HStack { TileLabel(String(localized: "Relier un autre appareil"), icon: "laptopcomputer.and.iphone", color: 0x2F8CF0); Spacer(); Chevron() }
                     }
+                }.rowGlass()
+
+                // iOS gère la langue de chaque app dans ses propres réglages.
+                Section {
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    } label: {
+                        HStack {
+                            TileLabel(String(localized: "Langue"), icon: "globe", color: 0x2F8CF0)
+                            Spacer()
+                            Text(Locale.current.localizedString(forLanguageCode: Bundle.main.preferredLocalizations.first ?? "fr")?.capitalized ?? "").note()
+                            Chevron()
+                        }
+                    }
+                    .accessibilityHint(String(localized: "Change la langue d'Immerseal dans les réglages de l'iPhone."))
+                } footer: {
+                    Text("Change la langue d'Immerseal dans les réglages de l'iPhone.").note()
                 }.rowGlass()
 
                 Section {
                     Button { supporting = true } label: {
-                        HStack { TileLabel("Soutenir l'app", icon: "heart.fill", color: 0xFF6F9E); Spacer(); Chevron() }
+                        HStack { TileLabel(String(localized: "Soutenir l'app"), icon: "heart.fill", color: 0xFF6F9E); Spacer(); Chevron() }
                     }
-                    NavigationLink { HowItWorks() } label: { TileLabel("Comment ça marche", icon: "questionmark.circle.fill", color: 0x5B6273) }
+                    NavigationLink { HowItWorks() } label: { TileLabel(String(localized: "Comment ça marche"), icon: "questionmark.circle.fill", color: 0x5B6273) }
                     if let privacy = AppLinks.privacy {
                         Link(destination: privacy) {
-                            HStack { TileLabel("Confidentialité", icon: "lock.fill", color: 0x5B6273); Spacer(); Chevron() }
+                            HStack { TileLabel(String(localized: "Confidentialité"), icon: "lock.fill", color: 0x5B6273); Spacer(); Chevron() }
                         }
                     }
                 } header: { Text(AppInfo.name).note() } footer: {
@@ -104,7 +121,7 @@ struct SettingsView: View {
                     HStack(spacing: 14) {
                         Avatar(name: session.name.isEmpty ? "?" : session.name, size: 50)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(session.name.isEmpty ? "Ton profil" : session.name).font(.title3.bold())
+                            Text(session.name.isEmpty ? String(localized: "Ton profil") : session.name).font(.title3.bold())
                             Text("Profil et compte").font(.subheadline).note()
                         }
                     }
@@ -130,14 +147,14 @@ struct SettingsView: View {
     @ViewBuilder private var health: some View {
         Section {
             if !store.authorized {
-                HealthCard(title: "Le blocage est inactif", text: "\(AppInfo.name) n'a plus accès à Temps d'écran.",
-                           action: "Redonner l'accès") { Task { await store.authorize() } }
+                HealthCard(title: String(localized: "Le blocage est inactif"), text: String(localized: "\(AppInfo.name) n'a plus accès à Temps d'écran."),
+                           action: String(localized: "Redonner l'accès")) { Task { await store.authorize() } }
             } else if activeContacts == 0 {
-                HealthCard(title: "Personne ne garde la clé", text: "Sans proche, personne ne peut t'accorder de pause.",
-                           action: "Inviter un proche") { dismiss(); store.tab = .circle }
+                HealthCard(title: String(localized: "Personne ne garde la clé"), text: String(localized: "Sans proche, personne ne peut t'accorder de pause."),
+                           action: String(localized: "Inviter un proche")) { dismiss(); store.tab = .circle }
             } else if notifications != nil, !notificationsOn {
-                HealthCard(title: "Une chose à régler", text: "Sans notifications, tu ne sauras pas quand ton proche répond.",
-                           action: "Activer les notifications", run: enableNotifications)
+                HealthCard(title: String(localized: "Une chose à régler"), text: String(localized: "Sans notifications, tu ne sauras pas quand ton proche répond."),
+                           action: String(localized: "Activer les notifications"), run: enableNotifications)
             } else if notifications != nil {
                 Label { Text("**Tout est en place.** Accès, notifications et proches.") } icon: {
                     Image(systemName: "checkmark.shield.fill").foregroundStyle(Color(hex: 0x7CF2C4))

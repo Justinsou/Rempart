@@ -10,8 +10,8 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         // iOS peut appeler quelques secondes trop tôt.
         Blocker.restore(now: .now.addingTimeInterval(60))
         let content = UNMutableNotificationContent()
-        content.title = "Ta pause est terminée"
-        content.body = "Tes apps sont de nouveau bloquées."
+        content.title = String(localized: "Ta pause est terminée")
+        content.body = String(localized: "Tes apps sont de nouveau bloquées.")
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "pauseEnd", content: content, trigger: nil))
     }
 }

@@ -53,7 +53,7 @@ struct DashboardView: View {
         switch mood {
         case .pause:
             let session = store.activeSessions[0]
-            title("En pause")
+            title(String(localized: "En pause"))
             Text(Fmt.clock(session.end.timeIntervalSince(store.now)))
                 .font(.system(size: 64, weight: .semibold, design: .rounded).monospacedDigit())
                 .contentTransition(Motion.reduced ? .identity : .numericText(countsDown: true))
@@ -62,24 +62,24 @@ struct DashboardView: View {
             Text("\(session.items.map(store.name(for:)).joined(separator: ", ")) · le blocage revient à \(Fmt.time(session.end)).")
                 .faded().multilineTextAlignment(.center)
             if let by = Approval(reason: session.reason).by {
-                Text(by.replacingOccurrences(of: "Approuvé", with: "Accordée")).font(.callout).faded()
+                Text(String(localized: "Accordée par \(by.replacingOccurrences(of: "Approuvé par ", with: ""))")).font(.callout).faded()
             }
         case .waiting:
-            title("Demande en attente")
+            title(String(localized: "Demande en attente"))
             if let r = store.pendingRequests.first {
-                Text("\(r.contactName) a reçu ta demande. Sans réponse, elle expire à \(Fmt.time(r.created.addingTimeInterval(RulesStore.requestLifetime))).".tied)
+                Text(String(localized: "\(r.contactName) a reçu ta demande. Sans réponse, elle expire à \(Fmt.time(r.created.addingTimeInterval(RulesStore.requestLifetime))).").tied)
                     .faded().multilineTextAlignment(.center)
             }
         case .broken:
-            title("Protection incomplète")
+            title(String(localized: "Protection incomplète"))
             if let problem = health.critical.first {
                 Text("\(problem.title) : \(problem.detail)").faded()
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
         default:
-            title(blocked == 0 ? "Rien n'est bloqué" : "Protégé")
-            Text(blocked == 0 ? "Choisis les apps et les sites qui te prennent trop de temps.".tied
-                 : "\(Fmt.plural(blocked, "blocage")) · \(ready)")
+            title(blocked == 0 ? String(localized: "Rien n'est bloqué") : String(localized: "Protégé"))
+            Text(blocked == 0 ? String(localized: "Choisis les apps et les sites qui te prennent trop de temps.").tied
+                 : "\(Fmt.blocks(blocked)) · \(ready)")
                 .faded().multilineTextAlignment(.center)
         }
     }
@@ -88,9 +88,9 @@ struct DashboardView: View {
     private var ready: String {
         let names = store.eligibleContacts.map(\.name)
         switch names.count {
-        case 0: return "aucun proche"
-        case 1: return "\(names[0]) garde la clé"
-        default: return names.dropLast().joined(separator: ", ") + " et \(names.last!) gardent la clé"
+        case 0: return String(localized: "aucun proche")
+        case 1: return String(localized: "\(names[0]) garde la clé")
+        default: return names.dropLast().joined(separator: ", ") + String(localized: " et \(names.last!) gardent la clé")
         }
     }
 
@@ -122,7 +122,7 @@ struct DashboardView: View {
         let rest = health.problems.count - (mood == .broken ? 1 : 0)
         if rest > 0 {
             Button { router.sheet = .health } label: {
-                Label("\(Fmt.plural(rest, "réglage")) à compléter", systemImage: "exclamationmark.circle")
+                Label(Fmt.settings(rest), systemImage: "exclamationmark.circle")
             }
             .buttonStyle(GlassPill(small: true))
         }
@@ -150,7 +150,7 @@ struct HealthSheet: View {
     @ObservedObject var health: SystemHealth
 
     var body: some View {
-        SheetFrame(title: "État de la protection") {
+        SheetFrame(title: String(localized: "État de la protection")) {
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(health.checks.sorted { rank($0) < rank($1) }) { check in
@@ -189,18 +189,18 @@ struct HealthSheet: View {
     }
     private func name(_ s: SystemHealth.State) -> String {
         switch s {
-        case .ok: "En ordre"
-        case .problem: "À corriger"
-        case .unknown: "Non vérifié"
+        case .ok: String(localized: "En ordre")
+        case .problem: String(localized: "À corriger")
+        case .unknown: String(localized: "Non vérifié")
         }
     }
     static func buttonTitle(_ fix: SystemHealth.Check.Fix) -> String {
         switch fix {
-        case .installHelper: "Installer…"
-        case .addContact: "Ajouter un proche"
-        case .profile: "Compléter…"
-        case .fullDiskAccess, .automation: "Ouvrir Réglages…"
-        case .loginItem: "Activer"
+        case .installHelper: String(localized: "Installer…")
+        case .addContact: String(localized: "Ajouter un proche")
+        case .profile: String(localized: "Compléter…")
+        case .fullDiskAccess, .automation: String(localized: "Ouvrir Réglages…")
+        case .loginItem: String(localized: "Activer")
         }
     }
 }

@@ -12,32 +12,35 @@ struct SettingsSheet: View {
     }
 
     var body: some View {
-        SheetFrame(title: "Réglages", height: 580) {
+        SheetFrame(title: String(localized: "Réglages"), height: 580) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     profile
                     state
 
-                    title("Protection")
+                    title(String(localized: "Protection"))
                     RowGroup {
-                        TileRow(icon: "checkmark.shield.fill", color: 0x30B55B, title: "État de la protection",
-                                value: health.problems.isEmpty ? "En ordre" : "\(health.problems.count) à régler") { router.sheet = .health }
+                        TileRow(icon: "checkmark.shield.fill", color: 0x30B55B, title: String(localized: "État de la protection"),
+                                value: health.problems.isEmpty ? String(localized: "En ordre") : String(localized: "\(health.problems.count) à régler")) { router.sheet = .health }
                         RowDivider()
-                        TileRow(icon: "person.2.fill", color: 0x7457E8, title: "Proches",
+                        TileRow(icon: "person.2.fill", color: 0x7457E8, title: String(localized: "Proches"),
                                 value: "\(store.eligibleContacts.count)") { router.sheet = nil; router.tab = .circle }
                         RowDivider()
-                        TileRow(icon: "clock.fill", color: 0xF29A2E, title: "Historique") { router.sheet = .history }
+                        TileRow(icon: "clock.fill", color: 0xF29A2E, title: String(localized: "Historique")) { router.sheet = .history }
                     }
 
-                    title("Appareils")
+                    title(String(localized: "Appareils"))
                     RowGroup {
-                        TileRow(icon: "laptopcomputer.and.iphone", color: 0x2F8CF0, title: "Relier à un autre appareil",
-                                value: link.session == nil ? nil : "Relié") { router.sheet = .link }
+                        TileRow(icon: "laptopcomputer.and.iphone", color: 0x2F8CF0, title: String(localized: "Relier à un autre appareil"),
+                                value: link.session == nil ? nil : String(localized: "Relié")) { router.sheet = .link }
                     }
 
-                    title("À propos")
+                    title(String(localized: "Langue"))
+                    LanguagePicker()
+
+                    title(String(localized: "À propos"))
                     RowGroup {
-                        TileRow(icon: "heart.fill", color: 0xFF6F9E, title: "Soutenir l'app") { router.sheet = .support }
+                        TileRow(icon: "heart.fill", color: 0xFF6F9E, title: String(localized: "Soutenir l'app")) { router.sheet = .support }
                         RowDivider()
                         HowItWorks()
                     }
@@ -63,9 +66,9 @@ struct SettingsSheet: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(link.session.map { $0.name.isEmpty ? "Ton profil" : $0.name } ?? "Tes coordonnées")
+                    Text(link.session.map { $0.name.isEmpty ? String(localized: "Ton profil") : $0.name } ?? String(localized: "Tes coordonnées"))
                         .font(.system(size: 17, weight: .bold))
-                    Text(store.profileComplete ? store.ownHandles.joined(separator: " · ") : "Ajoute ton courriel et ton numéro")
+                    Text(store.profileComplete ? store.ownHandles.joined(separator: " · ") : String(localized: "Ajoute ton courriel et ton numéro"))
                         .font(.callout).faded().lineLimit(1)
                 }
                 Spacer()
@@ -130,12 +133,12 @@ private struct HowItWorks: View {
                 .padding(.horizontal, 14).frame(minHeight: 50).contentShape(Rectangle())
             }
             .buttonStyle(HoverStyle(radius: 12))
-            .accessibilityValue(open ? "Déplié" : "Replié")
+            .accessibilityValue(open ? String(localized: "Déplié") : String(localized: "Replié"))
             if open {
                 VStack(alignment: .leading, spacing: 10) {
-                    line("lock.fill", "Ajouter un blocage est libre. En retirer un demande une pause.")
-                    line("person.2.fill", "Un proche accorde la pause. Sans réponse en 30 minutes, la demande expire.")
-                    line("hourglass", "À la fin de la pause, le blocage revient seul.")
+                    line("lock.fill", String(localized: "Ajouter un blocage est libre. En retirer un demande une pause."))
+                    line("person.2.fill", String(localized: "Un proche accorde la pause. Sans réponse en 30 minutes, la demande expire."))
+                    line("hourglass", String(localized: "À la fin de la pause, le blocage revient seul."))
                 }
                 .padding(.horizontal, 14).padding(.bottom, 12).padding(.leading, 40)
                 .transition(Motion.rise)
@@ -149,4 +152,44 @@ private struct HowItWorks: View {
             Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
     }
+}
+
+/// La langue d'Immerseal : celle du Mac, ou forcée en français ou en anglais.
+/// macOS lit ce choix au lancement : il s'applique la prochaine fois qu'Immerseal s'ouvre.
+struct LanguagePicker: View {
+    @State private var choice: String = LanguagePicker.saved
+    @State private var changed = false
+
+    private static var saved: String {
+        let domain = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }
+        return (domain?["AppleLanguages"] as? [String])?.first.map { $0.hasPrefix("en") ? "en" : "fr" } ?? ""
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker(String(localized: "Langue de l'app"), selection: $choice) {
+                Text("Celle du Mac").tag("")
+                Text(verbatim: "Français").tag("fr")
+                Text(verbatim: "English").tag("en")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityLabel(String(localized: "Langue de l'app"))
+            .onChange(of: choice) {
+                if choice.isEmpty { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+                else { UserDefaults.standard.set([choice], forKey: "AppleLanguages") }
+                changed = choice != Self.current
+            }
+            if changed {
+                Text("La nouvelle langue s'appliquera au prochain lancement d'Immerseal.")
+                    .font(.caption).faded().transition(Motion.rise)
+            }
+        }
+        .padding(14)
+        .group()
+        .fading(Motion.enter, value: changed)
+    }
+
+    /// La langue affichée en ce moment.
+    private static var current: String { Bundle.main.preferredLocalizations.first == "en" ? "en" : "fr" }
 }

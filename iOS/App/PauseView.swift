@@ -58,9 +58,9 @@ struct PauseView: View {
         Text("Un proche accepte ou refuse. À la fin, tout se rebloque seul.")
             .note().fixedSize(horizontal: false, vertical: true)
 
-        section("Combien de temps ?") { Dial(length: $length) }
+        section(String(localized: "Combien de temps ?")) { Dial(length: $length) }
 
-        section("Demander à") {
+        section(String(localized: "Demander à")) {
             if contacts.isEmpty {
                 Text("Ajoute d'abord un proche dans l'onglet Proches.").note()
             } else {
@@ -100,7 +100,7 @@ struct PauseView: View {
 
     /// Refusée ou sans réponse : on redemande, au même ou à quelqu'un d'autre.
     private func answered(_ r: PauseRequest) -> some View {
-        let name = r.contact?.name ?? "Ton proche"
+        let name = r.contact?.name ?? String(localized: "Ton proche")
         let others = contacts.filter { $0.id != r.contact?.id && $0.isUsable(.now) }
         return VStack(alignment: .leading, spacing: 12) {
             Text(r.status == .denied ? "\(name) a dit non cette fois-ci." : "\(name) n'a pas répondu à temps.")
@@ -122,10 +122,10 @@ struct PauseView: View {
     // MARK: Attendre
 
     @ViewBuilder private func pending(_ r: PauseRequest) -> some View {
-        let name = r.contact?.name ?? "ton proche"
+        let name = r.contact?.name ?? String(localized: "ton proche")
         VStack(spacing: 12) {
             NimbusView(mood: .waiting, size: 150)
-            Text("Demande envoyée à \(name)".tied).font(.title2.bold()).multilineTextAlignment(.center)
+            Text(String(localized: "Demande envoyée à \(name)").tied).font(.title2.bold()).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
             Text("\(Self.duration(r.minutes)) · « \(r.message) »").multilineTextAlignment(.center).note()
             Text("Sans réponse, elle expire à \(r.expires.formatted(date: .omitted, time: .shortened)).")
@@ -200,7 +200,7 @@ struct PauseView: View {
             }
         default:
             VStack(spacing: 8) {
-                Button(sending ? "Envoi…" : target.map { "Demander à \($0.name)" } ?? "Demander une pause", action: send)
+                Button(sending ? "Envoi…" : target.map { String(localized: "Demander à \($0.name)") } ?? String(localized: "Demander une pause"), action: send)
                     .buttonStyle(BigButton())
                     .disabled(sending || target == nil || reason.isEmpty)
                 if let missing { Text(missing).font(.footnote).note().multilineTextAlignment(.center) }
@@ -212,13 +212,13 @@ struct PauseView: View {
     /// Ce qui manque pour envoyer, dit en clair sous le bouton.
     private var missing: String? {
         if target == nil {
-            if contacts.isEmpty { return "Ajoute d'abord un proche." }
+            if contacts.isEmpty { return String(localized: "Ajoute d'abord un proche.") }
             if let date = contacts.filter(\.joined).map(\.usableAt).min(), date > .now {
-                return "Ton proche pourra recevoir une demande à \(date.formatted(date: .omitted, time: .shortened))."
+                return String(localized: "Ton proche pourra recevoir une demande à \(date.formatted(date: .omitted, time: .shortened)).")
             }
-            return "Ton proche doit d'abord ouvrir son invitation."
+            return String(localized: "Ton proche doit d'abord ouvrir son invitation.")
         }
-        return reason.isEmpty ? "Écris pourquoi pour envoyer la demande." : nil
+        return reason.isEmpty ? String(localized: "Écris pourquoi pour envoyer la demande.") : nil
     }
 
     private func send() {
@@ -345,7 +345,7 @@ private struct Dial: View {
             .sensoryFeedback(.selection, trigger: index)
             .accessibilityElement()
             .accessibilityLabel("Durée de la pause")
-            .accessibilityValue(length == .day ? "Ce soir, jusqu'à minuit" : length.label)
+            .accessibilityValue(length == .day ? String(localized: "Ce soir, jusqu'à minuit") : length.label)
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: length = all[min(index + 1, all.count - 1)]
@@ -373,7 +373,7 @@ private struct Dial: View {
         case .quarter: "15"
         case .half: "30"
         case .hour: "1"
-        case .day: "Ce soir"
+        case .day: String(localized: "Ce soir")
         }
     }
 
@@ -381,7 +381,7 @@ private struct Dial: View {
         switch length {
         case .quarter, .half: "minutes"
         case .hour: "heure"
-        case .day: "jusqu'à minuit"
+        case .day: String(localized: "jusqu'à minuit")
         }
     }
 

@@ -65,21 +65,21 @@ enum RuleError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .tooManyContacts: "Tu peux avoir trois proches au maximum."
-        case .duplicateContact: "Ce proche est déjà dans ta liste."
-        case .missingInfo: "Écris le prénom de ton proche."
-        case .lastContact: "Garde au moins un proche : sans lui, personne ne pourrait t'accorder de pause."
-        case .alreadyLeaving: "Ce proche est déjà en train d'être retiré."
+        case .tooManyContacts: String(localized: "Tu peux avoir trois proches au maximum.")
+        case .duplicateContact: String(localized: "Ce proche est déjà dans ta liste.")
+        case .missingInfo: String(localized: "Écris le prénom de ton proche.")
+        case .lastContact: String(localized: "Garde au moins un proche : sans lui, personne ne pourrait t'accorder de pause.")
+        case .alreadyLeaving: String(localized: "Ce proche est déjà en train d'être retiré.")
         case .noUsableContact(let date?):
-            "Ton proche pourra recevoir une demande à partir de \(date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "fr_CA"))))."
-        case .noUsableContact(nil): "Ajoute d'abord un proche."
-        case .notJoined: "Ton proche doit d'abord ouvrir le lien d'invitation que tu lui as envoyé."
-        case .alreadyPending: "Une demande est déjà en attente."
-        case .alreadyPaused: "Une pause est déjà en cours."
-        case .locked: "Pour le retirer, demande d'abord une pause à un proche."
-        case .tooShort: "Une pause dure au moins 15 minutes."
-        case .missingReason: "Écris pourquoi tu as besoin de cette pause : ton proche le lira."
-        case .sameContact: "Ta demande est déjà chez ce proche."
+            String(localized: "Ton proche pourra recevoir une demande à partir de \(date.formatted(.dateTime.hour().minute())).")
+        case .noUsableContact(nil): String(localized: "Ajoute d'abord un proche.")
+        case .notJoined: String(localized: "Ton proche doit d'abord ouvrir le lien d'invitation que tu lui as envoyé.")
+        case .alreadyPending: String(localized: "Une demande est déjà en attente.")
+        case .alreadyPaused: String(localized: "Une pause est déjà en cours.")
+        case .locked: String(localized: "Pour le retirer, demande d'abord une pause à un proche.")
+        case .tooShort: String(localized: "Une pause dure au moins 15 minutes.")
+        case .missingReason: String(localized: "Écris pourquoi tu as besoin de cette pause : ton proche le lira.")
+        case .sameContact: String(localized: "Ta demande est déjà chez ce proche.")
         }
     }
 }
@@ -235,7 +235,7 @@ enum PauseLength: Hashable, CaseIterable, Identifiable {
         case .quarter: "15 min"
         case .half: "30 min"
         case .hour: "1 h"
-        case .day: "Ce soir"
+        case .day: String(localized: "Ce soir")
         }
     }
     /// « Ce soir » va jusqu'à minuit, jamais moins que le minimum d'iOS.

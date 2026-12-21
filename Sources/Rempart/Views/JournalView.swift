@@ -22,11 +22,11 @@ struct HistorySheet: View {
     }
 
     var body: some View {
-        SheetFrame(title: "Historique", height: 560) {
+        SheetFrame(title: String(localized: "Historique"), height: 560) {
             VStack(spacing: 0) {
                 HStack {
                     Button { picking.toggle() } label: {
-                        Label(day.map(Fmt.day) ?? "Toutes les dates", systemImage: "calendar")
+                        Label(day.map(Fmt.day) ?? String(localized: "Toutes les dates"), systemImage: "calendar")
                     }
                     .buttonStyle(GlassPill(small: true))
                     .popover(isPresented: $picking, arrowEdge: .bottom) { datePicker }
@@ -97,9 +97,9 @@ struct HistorySheet: View {
 
     private func requestRow(_ r: ApprovalRequest) -> some View {
         let state = switch r.status {
-        case .denied: "Refusée"
-        case .expired: "Expirée"
-        default: "Annulée"
+        case .denied: String(localized: "Refusée")
+        case .expired: String(localized: "Expirée")
+        default: String(localized: "Annulée")
         }
         return ListRow(title: r.items.map(store.name(for:)).joined(separator: ", "),
                        subtitle: "\(state) · \(r.contactName) · \(Fmt.day(r.created).lowercased()), \(Fmt.time(r.created))") {

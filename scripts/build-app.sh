@@ -36,6 +36,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Rempart"
 cp Resources/block.html "$APP/Contents/Resources/"
+# Traductions : le français est la langue du code, l'anglais vient des fichiers .strings.
+cp -R Resources/fr.lproj Resources/en.lproj "$APP/Contents/Resources/"
 cp scripts/rempart-hosts-daemon.sh scripts/com.rempart.hosts.plist scripts/install-daemon.sh "$APP/Contents/Resources/"
 
 echo "→ Icône…"
@@ -61,9 +63,9 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>2.0</string>
     <key>CFBundleVersion</key><string>2</string>
-    <!-- Menus et contrôles système en français -->
+    <!-- Français par défaut, anglais au choix (réglages d'Immerseal ou du Mac) -->
     <key>CFBundleDevelopmentRegion</key><string>fr</string>
-    <key>CFBundleLocalizations</key><array><string>fr</string></array>
+    <key>CFBundleLocalizations</key><array><string>fr</string><string>en</string></array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key>

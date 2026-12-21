@@ -99,7 +99,7 @@ private struct TopBar: View {
                 .focusEffectDisabled()
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityLabel(tab == .unlock && !store.pendingRequests.isEmpty
-                                    ? "\(tab.title), une demande en attente" : tab.title)
+                                    ? String(localized: "\(tab.title), une demande en attente") : tab.title)
             }
         }
         // Une seule pastille, posée sur l'onglet choisi.
@@ -138,7 +138,7 @@ private struct SettingsButton: View {
 struct SheetFrame<Content: View>: View {
     let title: String
     var height: CGFloat = 520
-    var close = "Terminé"
+    var close = String(localized: "Terminé")
     @ViewBuilder var content: Content
     @EnvironmentObject var router: AppRouter
 

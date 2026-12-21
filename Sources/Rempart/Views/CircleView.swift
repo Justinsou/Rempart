@@ -44,10 +44,10 @@ struct CircleView: View {
                 if store.profileComplete { profileRow }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle("Comment ça marche")
-                    step(1, "Immerseal envoie ta demande à un seul proche, par Messages.")
-                    step(2, "Il répond OUI, OUI15 (15 min) ou NON.")
-                    step(3, "Sans réponse en 30 minutes, tu peux redemander à quelqu'un d'autre.")
+                    SectionTitle(String(localized: "Comment ça marche"))
+                    step(1, String(localized: "Immerseal envoie ta demande à un seul proche, par Messages."))
+                    step(2, String(localized: "Il répond OUI, OUI15 (15 min) ou NON."))
+                    step(3, String(localized: "Sans réponse en 30 minutes, tu peux redemander à quelqu'un d'autre."))
                 }
                 .padding(16)
                 .group()
@@ -100,7 +100,7 @@ struct CircleView: View {
                 Avatar(name: c.name, size: 36, ring: isMe ? .white.opacity(0.35) : Color(hex: 0x7CF2C4))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(c.name).font(.system(size: 14, weight: .semibold))
-                    Text(isMe ? "Ce sont tes coordonnées : ne peut pas approuver." : feedback[c.id] ?? c.handle)
+                    Text(isMe ? String(localized: "Ce sont tes coordonnées : ne peut pas approuver.") : feedback[c.id] ?? c.handle)
                         .font(.caption).faded()
                 }
                 Spacer()
@@ -115,10 +115,10 @@ struct CircleView: View {
 
     private var profileRow: some View {
         RowGroup {
-            TileRow(icon: "person.crop.circle.fill", color: 0x2F8CF0, title: "Tes coordonnées",
+            TileRow(icon: "person.crop.circle.fill", color: 0x2F8CF0, title: String(localized: "Tes coordonnées"),
                     detail: store.profileComplete ? store.ownHandles.joined(separator: " · ")
-                        : "Ajoute ton courriel et ton numéro avant de choisir un proche.",
-                    value: store.profileComplete ? nil : "À compléter") { router.sheet = .profile }
+                        : String(localized: "Ajoute ton courriel et ton numéro avant de choisir un proche."),
+                    value: store.profileComplete ? nil : String(localized: "À compléter")) { router.sheet = .profile }
         }
     }
 
@@ -132,9 +132,9 @@ struct CircleView: View {
 
     private func test(_ c: TrustedContact) {
         switch ApprovalService.shared.sendTest(to: c) {
-        case .sent: feedback[c.id] = "Message test envoyé."
-        case .draft: feedback[c.id] = "Brouillon ouvert dans Messages : envoie-le."
-        default: feedback[c.id] = "Pas parti : autorise Immerseal à contrôler Messages."
+        case .sent: feedback[c.id] = String(localized: "Message test envoyé.")
+        case .draft: feedback[c.id] = String(localized: "Brouillon ouvert dans Messages : envoie-le.")
+        default: feedback[c.id] = String(localized: "Pas parti : autorise Immerseal à contrôler Messages.")
         }
     }
 }
@@ -158,7 +158,7 @@ private struct ContactDetail: View {
             Text(feedback ?? contact.handle).faded()
 
             VStack(alignment: .leading, spacing: 8) {
-                SectionTitle("Ses demandes")
+                SectionTitle(String(localized: "Ses demandes"))
                 if asks.isEmpty {
                     Text("Aucune demande pour l'instant.").faded()
                 } else {
@@ -204,11 +204,11 @@ private struct ContactDetail: View {
 
     private func status(_ r: ApprovalRequest) -> String {
         switch r.status {
-        case .pending: "en attente"
-        case .approved: "acceptée"
-        case .denied: "refusée"
-        case .expired: "sans réponse"
-        case .cancelled: "annulée"
+        case .pending: String(localized: "en attente")
+        case .approved: String(localized: "acceptée")
+        case .denied: String(localized: "refusée")
+        case .expired: String(localized: "sans réponse")
+        case .cancelled: String(localized: "annulée")
         }
     }
 }
@@ -313,7 +313,7 @@ private struct Ping: View {
 struct ContactSheet: View {
     @EnvironmentObject var router: AppRouter
     var body: some View {
-        SheetFrame(title: "Ajouter un proche", height: 290, close: "Annuler") {
+        SheetFrame(title: String(localized: "Ajouter un proche"), height: 290, close: String(localized: "Annuler")) {
             Form {
                 // La fenêtre se ferme : le nouveau proche apparaît dans la liste, derrière.
                 AddContactFields(primary: true) { router.sheet = nil }
@@ -326,7 +326,7 @@ struct ContactSheet: View {
 
 struct ProfileSheet: View {
     var body: some View {
-        SheetFrame(title: "Mes coordonnées", height: 360) {
+        SheetFrame(title: String(localized: "Mes coordonnées"), height: 360) {
             Form {
                 ProfileSection()
             }
@@ -361,7 +361,7 @@ struct ProfileSection: View {
                 }
             }
             HStack {
-                CheckedField(title: "Mon courriel ou mon numéro", text: $input,
+                CheckedField(title: String(localized: "Mon courriel ou mon numéro"), text: $input,
                              prompt: store.hasOwnEmail ? "+1 514 000 0000" : "toi@gmail.com", bare: true,
                              problem: problem, submit: ask)
                 Button("Ajouter", action: ask).disabled(value.isEmpty || problem(value) != nil)
@@ -380,8 +380,8 @@ struct ProfileSection: View {
     }
 
     private func problem(_ raw: String) -> String? {
-        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return "Entre un courriel ou un numéro valide." }
-        return store.isOwnHandle(raw) ? "Déjà enregistré." : nil
+        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return String(localized: "Entre un courriel ou un numéro valide.") }
+        return store.isOwnHandle(raw) ? String(localized: "Déjà enregistré.") : nil
     }
 
     private func ask() {
@@ -408,7 +408,7 @@ struct AddContactFields: View {
         TextField("Prénom", text: $name, prompt: Text("Camille"))
             .focused($nameFocused)
             .onAppear { if primary { nameFocused = true } }
-        CheckedField(title: "Numéro ou courriel iMessage", text: $handle, prompt: "+1 514 000 0000",
+        CheckedField(title: String(localized: "Numéro ou courriel iMessage"), text: $handle, prompt: "+1 514 000 0000",
                      problem: problem, submit: add)
         HStack {
             Spacer()
@@ -422,9 +422,9 @@ struct AddContactFields: View {
     }
 
     private func problem(_ raw: String) -> String? {
-        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return "Entre un courriel ou un numéro valide." }
-        if store.isOwnHandle(raw) { return "Ce sont tes coordonnées. Choisis quelqu'un d'autre." }
-        return store.contacts.contains { Handle.same($0.handle, raw) } ? "Ce proche est déjà dans ta liste." : nil
+        guard Handle.isEmail(raw) || Handle.isPhone(raw) else { return String(localized: "Entre un courriel ou un numéro valide.") }
+        if store.isOwnHandle(raw) { return String(localized: "Ce sont tes coordonnées. Choisis quelqu'un d'autre.") }
+        return store.contacts.contains { Handle.same($0.handle, raw) } ? String(localized: "Ce proche est déjà dans ta liste.") : nil
     }
 
     private func add() {

@@ -15,7 +15,7 @@ final class WindowKeepAlive: NSObject, NSWindowDelegate {
         // Sans barre de titre visible, le fond doit permettre de déplacer la fenêtre.
         window.isMovableByWindowBackground = true
         // Le bouton rouge cache seulement — pas de Cmd+W destructeur.
-        window.standardWindowButton(.closeButton)?.toolTip = "Masquer Immerseal (reste actif)"
+        window.standardWindowButton(.closeButton)?.toolTip = String(localized: "Masquer Immerseal (reste actif)")
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
@@ -135,7 +135,7 @@ struct QuitConfirmSheet: View {
                 .buttonStyle(PrimaryPill(tint: Ambiance.broken.color, wide: true))
                 .keyboardShortcut(.defaultAction)
                 .padding(.top, 4)
-            HoldButton(title: "Maintenir pour quitter") { quitGuard.confirm() }
+            HoldButton(title: String(localized: "Maintenir pour quitter")) { quitGuard.confirm() }
                 .disabled(quitGuard.countdown > 0)
         }
         .padding(28)
