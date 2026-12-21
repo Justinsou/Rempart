@@ -5,6 +5,7 @@ struct PauseView: View {
     @State private var length = PauseLength.quarter
     @State private var message = ""
     @State private var sending = false
+    @State private var outgoing: Outgoing?
 
     var body: some View {
         NavigationStack {
@@ -19,6 +20,7 @@ struct PauseView: View {
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { ZStack(alignment: .bottom) { action }.fading(Motion.enter, value: phase) }
             .moodBackground()
+            .share($outgoing)
         }
     }
 
@@ -28,12 +30,13 @@ struct PauseView: View {
     }
 
     @ViewBuilder private var form: some View {
+        Intro(text: "Besoin d'une app bloquée ? Demande une pause : un proche l'accepte ou la refuse, puis tout se rebloque à la fin.")
         if let note = lastAnswer { Section { Text(note) }.rowGlass() }
-        Section(header: Text("Durée").note()) {
+        Section(header: Text("Combien de temps ?").note()) {
             Picker("Durée", selection: $length) { ForEach(PauseLength.allCases) { Text($0.label).tag($0) } }
                 .pickerStyle(.segmented)
         }.rowGlass()
-        Section(header: Text("Raison (facultative)").note()) {
+        Section(header: Text("Pourquoi ? (facultatif)").note(), footer: Text("Ton proche verra cette phrase.").note()) {
             TextField("Raison", text: $message, prompt: Text("Pourquoi cette pause ?").foregroundStyle(.white.opacity(0.7)), axis: .vertical).lineLimit(2...4)
         }.rowGlass()
         #if DEBUG
@@ -63,7 +66,10 @@ struct PauseView: View {
         Task {
             await store.ask(minutes: length.minutes(from: .now), message: message)
             sending = false
-            if store.data.request?.status == .pending { message = "" }
+            if store.data.request?.status == .pending {
+                message = ""
+                outgoing = store.requestMessage()
+            }
         }
     }
 
@@ -96,6 +102,16 @@ struct PauseView: View {
             }
             if !r.message.isEmpty { Text("« \(r.message) »").opacity(0.85) }
         }.rowGlass()
+        if let next = store.requestMessage() {
+            Section {
+                Button("Envoyer le lien à \(next.contact.name)", systemImage: "square.and.arrow.up") { outgoing = next }
+            } footer: {
+                Text("Ton proche répond depuis le lien du message. Si personne ne répond en 10 minutes, écris au suivant.").note()
+            }.rowGlass()
+        }
+        if store.isReviewer {
+            Section { Text("Compte de démonstration : le proche fictif accepte dans quelques secondes.") }.rowGlass()
+        }
         Section { Button("Annuler la demande") { store.cancelRequest() } } footer: {
             Text("Sans réponse, elle expire à \(r.created.addingTimeInterval(PauseRequest.lifetime).formatted(date: .omitted, time: .shortened)).").note()
         }.rowGlass()

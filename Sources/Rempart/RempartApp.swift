@@ -16,7 +16,7 @@ enum Tab: String, CaseIterable, Identifiable {
 
 /// Les feuilles de la fenêtre principale.
 enum AppSheet: String, Identifiable {
-    case add, health, history, profile, contact, settings, support
+    case add, health, history, profile, contact, settings, support, link
     var id: String { rawValue }
 }
 

@@ -21,18 +21,18 @@ final class RulesTests: XCTestCase {
         XCTAssertThrowsError(try d.addContact(name: "", handle: "x", now: t0)) { XCTAssertEqual($0 as? RuleError, .missingInfo) }
     }
 
-    func testUnProcheAttendUneHeure() throws {
+    func testUnProcheAttendTrenteMinutes() throws {
         var d = try ready(["Ana"])
-        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(59))) {
-            XCTAssertEqual($0 as? RuleError, .noUsableContact(after(60)))
+        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(29))) {
+            XCTAssertEqual($0 as? RuleError, .noUsableContact(after(30)))
         }
-        XCTAssertNoThrow(try d.ask(minutes: 15, message: "", now: after(60)))
+        XCTAssertNoThrow(try d.ask(minutes: 15, message: "", now: after(30)))
     }
 
     func testUnNouveauProcheNePassePasDevant() throws {
         var d = try ready(["Ana"])
         try d.addContact(name: "Ben", handle: "ben@exemple.ca", now: after(50))
-        try d.ask(minutes: 15, message: "", now: after(61))
+        try d.ask(minutes: 15, message: "", now: after(79))
         XCTAssertEqual(d.request?.contacts.map(\.name), ["Ana"])
     }
 
@@ -77,8 +77,9 @@ final class RulesTests: XCTestCase {
 
     func testLeDernierProcheReste() throws {
         var d = try ready(["Ana", "Ben"])
-        try d.removeContact(d.contacts[0].id)
-        XCTAssertThrowsError(try d.removeContact(d.contacts[0].id)) { XCTAssertEqual($0 as? RuleError, .lastContact) }
+        try d.removeContact(d.contacts[0].id, now: t0)
+        XCTAssertThrowsError(try d.removeContact(d.contacts[0].id, now: t0)) { XCTAssertEqual($0 as? RuleError, .alreadyLeaving) }
+        XCTAssertThrowsError(try d.removeContact(d.contacts[1].id, now: t0)) { XCTAssertEqual($0 as? RuleError, .lastContact) }
     }
 
     func testCeSoirJamaisSousLeMinimum() {
@@ -147,5 +148,48 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(AppSites.domains(bundleID: "com.apple.Music", name: "Musique"), [])
         XCTAssertEqual(AppSites.domains(bundleID: "com.exemple.notes", name: "Mes notes"), [])
         for d in AppSites.phoneApps { XCTAssertEqual(SiteAddress.normalize(d), d) }
+    }
+
+    func testUnProcheInviteDoitOuvrirSonLien() throws {
+        var d = AppData()
+        try d.addContact(name: "Ana", handle: "an@exemple.ca", now: t0, invite: true)
+        d.onboarded = true
+        XCTAssertFalse(d.contacts[0].isUsable(after(120)))
+        XCTAssertThrowsError(try d.ask(minutes: 15, message: "", now: after(120))) { XCTAssertEqual($0 as? RuleError, .notJoined) }
+        d.contacts[0].awaitingInvite = nil
+        XCTAssertNoThrow(try d.ask(minutes: 15, message: "", now: after(120)))
+    }
+
+    func testLesAnciensProchesRestentPrets() throws {
+        let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Ana","handle":"a@b.ca","added":0}"#
+        let c = try JSONDecoder().decode(Contact.self, from: Data(old.utf8))
+        XCTAssertTrue(c.joined)
+    }
+
+    func testUnProcheSansCoordonnees() throws {
+        var d = AppData()
+        try d.addContact(name: "Ana", now: t0)
+        XCTAssertThrowsError(try d.addContact(name: "ana", now: t0)) { XCTAssertEqual($0 as? RuleError, .duplicateContact) }
+        XCTAssertThrowsError(try d.addContact(name: "  ", now: t0)) { XCTAssertEqual($0 as? RuleError, .missingInfo) }
+        XCTAssertEqual(d.contacts.count, 1)
+    }
+
+    func testRetirerUnProcheAttendTroisHeures() throws {
+        var d = try ready(["Ana", "Ben"])
+        let ana = d.contacts[0].id
+        try d.removeContact(ana, now: after(60))
+        XCTAssertThrowsError(try d.removeContact(d.contacts[1].id, now: after(60))) { XCTAssertEqual($0 as? RuleError, .lastContact) }
+        d.refresh(after(60 + 179))
+        XCTAssertEqual(d.contacts.count, 2)
+        XCTAssertEqual(d.refresh(after(60 + 180)).map(\.name), ["Ana"])
+        XCTAssertEqual(d.contacts.map(\.name), ["Ben"])
+    }
+
+    func testGarderUnProcheAnnuleLeRetrait() throws {
+        var d = try ready(["Ana", "Ben"])
+        try d.removeContact(d.contacts[0].id, now: after(60))
+        d.keepContact(d.contacts[0].id)
+        d.refresh(after(600))
+        XCTAssertEqual(d.contacts.count, 2)
     }
 }

@@ -1,3 +1,9 @@
 // Le nom affiché partout : sous l'icône, dans l'app et sur l'écran de blocage.
 // Pour renommer l'app iPhone, changer seulement cette ligne. Les identifiants com.rempart.app ne bougent pas.
 APP_DISPLAY_NAME = Immerseal
+
+// Serveur (Firebase) : clé et projet dans Firebase.xcconfig, privé et jamais commité.
+// Modèle : Firebase.exemple.xcconfig. Sans ce fichier, l'app se compile sans compte ni envoi aux proches.
+FIREBASE_API_KEY =
+FIREBASE_PROJECT_ID =
+#include? "Firebase.xcconfig"

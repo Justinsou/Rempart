@@ -13,6 +13,9 @@ struct OnboardingView: View {
             case 2:
                 form("Quoi bloquer ?", next: "Continuer", missing: store.blockedCount > 0 ? nil : "Choisis au moins une app ou un site.", action: { go(3) }) { BlockSections() }
                     .transition(arrive)
+            case 3 where AppStore.usesCloud:
+                form("Ton compte", next: "Continuer", missing: store.session == nil ? "Crée ton compte ou connecte-toi." : nil, action: { go(4) }) { AccountSections() }
+                    .transition(arrive)
             default:
                 form("Tes proches", next: "Activer le blocage", missing: store.data.contacts.isEmpty ? "Ajoute au moins un proche." : nil, action: store.finishOnboarding) { ContactSections() }
                     .transition(arrive)
@@ -20,6 +23,8 @@ struct OnboardingView: View {
         }
         .moodBackground(step == 1 ? .waiting : .calm)
     }
+
+    private var total: Int { AppStore.usesCloud ? 5 : 4 }
 
     private var arrive: AnyTransition { .asymmetric(insertion: Motion.rise, removal: .opacity) }
 
@@ -50,7 +55,7 @@ struct OnboardingView: View {
                 #if targetEnvironment(simulator)
                 if access { Button("Continuer sans blocage (simulateur)") { go(2) }.padding(.top, 8) }
                 #endif
-                Text("Étape \(access ? 2 : 1) sur 4").font(.footnote).note()
+                Text("Étape \(access ? 2 : 1) sur \(total)").font(.footnote).note()
             }
             .padding(.bottom, 20)
         }
@@ -67,7 +72,7 @@ struct OnboardingView: View {
                 .safeAreaInset(edge: .bottom) {
                     VStack(spacing: 8) {
                         Button(next, action: action).buttonStyle(BigButton()).disabled(missing != nil)
-                        Text([missing, "Étape \(step + 1) sur 4"].compactMap { $0 }.joined(separator: " · ")).font(.footnote).note()
+                        Text([missing, "Étape \(min(step + 1, total)) sur \(total)"].compactMap { $0 }.joined(separator: " · ")).font(.footnote).note()
                     }
                     .bottomBar()
                 }

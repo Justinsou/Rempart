@@ -1,0 +1,4 @@
+// Copier en Firebase.xcconfig (même dossier) et remplir avec les valeurs de la console Firebase :
+// Paramètres du projet → Général → Vos applications → app iOS com.rempart.app.
+FIREBASE_API_KEY = colle-la-cle-api-ici
+FIREBASE_PROJECT_ID = immerseal

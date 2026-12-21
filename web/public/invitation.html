@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Invitation · Immerseal</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <img class="nuage" src="/nuage.svg" alt="">
+  <section data-step id="chargement"><p>Un instant…</p></section>
+
+  <section data-step id="connexion" hidden>
+    <h1>Quelqu'un te fait confiance</h1>
+    <p>Une personne utilise Immerseal pour passer moins de temps sur son téléphone. Elle aimerait que ce soit toi qui lui accordes ses pauses.</p>
+    <div class="carte">
+      <p><strong>Ce que ça veut dire :</strong> quand elle voudra rouvrir une app bloquée, tu recevras un message avec un lien. Tu réponds oui ou non. C'est tout.</p>
+      <p>Tu n'installes rien. Tu peux refuser n'importe quelle demande.</p>
+    </div>
+    <div class="actions">
+      <button id="accepter">Accepter avec Google</button>
+    </div>
+    <p class="petit">Ton compte Google sert seulement à vérifier que c'est bien toi qui réponds. Immerseal garde ton identifiant Google, pas tes courriels ni tes contacts. <a href="/confidentialite">Confidentialité</a></p>
+  </section>
+
+  <section data-step id="fait" hidden>
+    <h1>C'est noté</h1>
+    <p id="fait-texte"></p>
+    <p class="petit">Tu peux fermer cette page.</p>
+  </section>
+
+  <section data-step id="erreur" hidden>
+    <h1>Oups</h1>
+    <p id="erreur-texte" class="erreur"></p>
+    <div class="actions"><button class="second" id="changer">Utiliser un autre compte Google</button></div>
+  </section>
+</main>
+<script type="module">
+import { db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js";
+
+const id = idFromPath();
+const ref = doc(db, "invites", id);
+$("accepter").onclick = () => signIn().catch((e) => fail("La connexion n'a pas marché. " + (e.message || "")));
+$("changer").onclick = changeAccount;
+
+onUser(async (user) => {
+  if (!user) return show("connexion");
+  show("chargement");
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return fail("Cette invitation n'existe plus. Demande à la personne de t'en renvoyer une.");
+    const inv = snap.data();
+    const name = prenom(inv.ownerName);
+    if (inv.owner === user.uid) return fail("Tu ne peux pas être ton propre proche. Envoie ce lien à la personne que tu as choisie.");
+    if (inv.contactUid && inv.contactUid !== user.uid) return fail("Cette invitation a déjà été acceptée avec un autre compte.");
+    if (!inv.contactUid) await updateDoc(ref, { contactUid: user.uid, claimed: serverTimestamp() });
+    $("fait-texte").textContent = `Tu es maintenant le proche de ${name}. Quand ${name} demandera une pause, tu recevras un message avec un lien pour répondre.`;
+    show("fait");
+  } catch (e) {
+    if (e.code === "permission-denied") fail("Cette invitation a déjà été acceptée avec un autre compte, ou elle n'existe plus.");
+    else fail("Le serveur ne répond pas. Vérifie ta connexion, puis recharge la page.");
+  }
+});
+</script>
+</body>
+</html>

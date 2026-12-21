@@ -32,6 +32,10 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if AppStore.usesCloud {
+                    AccountSections()
+                    AccountActions()
+                }
                 Section(header: Text("Protection").note()) {
                     LabeledContent { Text(store.authorized ? "Actif" : "Inactif").note() } label: {
                         Label("Accès à Temps d'écran", systemImage: store.authorized ? "checkmark.shield.fill" : "exclamationmark.shield.fill")

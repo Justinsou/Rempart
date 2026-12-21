@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Demande de pause · Immerseal</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <img class="nuage" src="/nuage.svg" alt="">
+  <section data-step id="chargement"><p>Un instant…</p></section>
+
+  <section data-step id="connexion" hidden>
+    <h1>Une demande de pause t'attend</h1>
+    <p>Connecte-toi avec le compte Google que tu as utilisé pour accepter l'invitation.</p>
+    <div class="actions"><button id="connecter">Continuer avec Google</button></div>
+  </section>
+
+  <section data-step id="question" hidden>
+    <h1 id="titre"></h1>
+    <div class="carte">
+      <p id="duree"></p>
+      <p id="raison" hidden></p>
+      <p id="expire" class="petit"></p>
+    </div>
+    <div class="actions">
+      <button id="oui">Oui, accorder la pause</button>
+      <button class="second" id="non">Non, pas cette fois</button>
+    </div>
+  </section>
+
+  <section data-step id="fait" hidden>
+    <h1 id="fait-titre"></h1>
+    <p id="fait-texte"></p>
+    <p class="petit">Tu peux fermer cette page.</p>
+  </section>
+
+  <section data-step id="erreur" hidden>
+    <h1>Oups</h1>
+    <p id="erreur-texte" class="erreur"></p>
+    <div class="actions"><button class="second" id="changer">Utiliser un autre compte Google</button></div>
+  </section>
+</main>
+<script type="module">
+import { auth, db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js";
+
+const ref = doc(db, "requests", idFromPath());
+const heure = (d) => d.toLocaleTimeString("fr-CA", { hour: "numeric", minute: "2-digit" });
+const duree = (m) => m < 60 ? `${m} minutes` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+let name = "";
+
+$("connecter").onclick = () => signIn().catch((e) => fail("La connexion n'a pas marché. " + (e.message || "")));
+$("changer").onclick = changeAccount;
+$("oui").onclick = () => answer("approved");
+$("non").onclick = () => answer("denied");
+
+function done(status) {
+  const titres = { approved: "Pause accordée", denied: "Demande refusée", cancelled: "Demande annulée", expired: "Demande expirée" };
+  const textes = {
+    approved: `${name} peut utiliser son téléphone pendant la pause. Le blocage reviendra tout seul à la fin.`,
+    denied: `${name} le verra dans l'app. Merci de l'aider à tenir bon.`,
+    cancelled: `${name} a annulé cette demande.`,
+    expired: "Personne n'a répondu dans les 30 minutes. La demande n'est plus valide.",
+  };
+  $("fait-titre").textContent = titres[status] || "Réponse enregistrée";
+  $("fait-texte").textContent = textes[status] || "";
+  show("fait");
+}
+
+async function answer(status) {
+  for (const b of document.querySelectorAll("#question button")) b.disabled = true;
+  try {
+    await updateDoc(ref, { status, answeredBy: auth.currentUser.uid, answered: serverTimestamp() });
+    done(status);
+  } catch (e) {
+    if (e.code === "permission-denied") { await load(); }
+    else { fail("Ta réponse n'a pas été envoyée. Vérifie ta connexion, puis réessaie."); }
+  }
+}
+
+async function load() {
+  show("chargement");
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return fail("Cette demande n'existe plus.");
+    const r = snap.data();
+    name = prenom(r.ownerName);
+    const created = r.created?.toDate?.() ?? new Date();
+    const end = new Date(created.getTime() + 30 * 60 * 1000);
+    if (r.status !== "pending") return done(r.status);
+    if (new Date() >= end) return done("expired");
+    $("titre").textContent = `${name} te demande une pause`;
+    $("duree").innerHTML = "";
+    $("duree").append(Object.assign(document.createElement("strong"), { textContent: "Durée : " }), duree(r.minutes));
+    if (r.message) {
+      $("raison").hidden = false;
+      $("raison").textContent = `« ${r.message} »`;
+    }
+    $("expire").textContent = `Sans réponse, la demande expire à ${heure(end)}.`;
+    for (const b of document.querySelectorAll("#question button")) b.disabled = false;
+    show("question");
+  } catch (e) {
+    if (e.code === "permission-denied") fail("Ce compte Google n'est pas un proche pour cette demande. Utilise celui qui a accepté l'invitation.");
+    else fail("Le serveur ne répond pas. Vérifie ta connexion, puis recharge la page.");
+  }
+}
+
+onUser((user) => user ? load() : show("connexion"));
+</script>
+</body>
+</html>

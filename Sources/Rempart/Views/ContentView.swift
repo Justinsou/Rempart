@@ -58,6 +58,7 @@ struct ContentView: View {
                 case .contact: ContactSheet()
                 case .settings: SettingsSheet()
                 case .support: SupportSheet()
+                case .link: LinkSheet()
                 }
             }
             .environmentObject(store)

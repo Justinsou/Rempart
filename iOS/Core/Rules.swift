@@ -6,14 +6,22 @@ import Foundation
 struct Contact: Codable, Identifiable, Hashable {
     var id = UUID()
     var name: String
-    /// Courriel ou téléphone.
+    /// Courriel ou téléphone, facultatif : le lien d'invitation se partage par l'app de son choix.
     var handle: String
     var added: Date
+    /// Vrai tant que le proche n'a pas ouvert son invitation. Absent dans les anciennes données : déjà prêt.
+    var awaitingInvite: Bool? = nil
+
+    /// Retiré : il reste en place jusqu'à cette heure-là. Absent sinon.
+    var leaving: Date? = nil
 
     /// Un proche ajouté à l'instant ne peut pas servir à se débloquer tout de suite.
-    static let delay: TimeInterval = 3600
+    static let delay: TimeInterval = 1800
+    /// Retirer un proche prend effet plus tard : on ne remplace pas en un instant un proche trop sévère.
+    static let removalDelay: TimeInterval = 3 * 3600
     var usableAt: Date { added.addingTimeInterval(Self.delay) }
-    func isUsable(_ now: Date) -> Bool { now >= usableAt }
+    var joined: Bool { awaitingInvite != true }
+    func isUsable(_ now: Date) -> Bool { joined && now >= usableAt }
 
     /// Un courriel ou un numéro de téléphone complet.
     static func isReachable(_ raw: String) -> Bool {
@@ -53,18 +61,20 @@ struct PauseRequest: Codable, Identifiable, Hashable {
 }
 
 enum RuleError: LocalizedError, Equatable {
-    case tooManyContacts, duplicateContact, missingInfo, lastContact
-    case noUsableContact(Date?), alreadyPending, alreadyPaused, locked, tooShort
+    case tooManyContacts, duplicateContact, missingInfo, lastContact, alreadyLeaving
+    case noUsableContact(Date?), notJoined, alreadyPending, alreadyPaused, locked, tooShort
 
     var errorDescription: String? {
         switch self {
         case .tooManyContacts: "Tu peux avoir trois proches au maximum."
         case .duplicateContact: "Ce proche est déjà dans ta liste."
-        case .missingInfo: "Écris un nom, puis un courriel ou un numéro de téléphone."
+        case .missingInfo: "Écris le prénom de ton proche."
         case .lastContact: "Garde au moins un proche : sans lui, personne ne pourrait t'accorder de pause."
+        case .alreadyLeaving: "Ce proche est déjà en train d'être retiré."
         case .noUsableContact(let date?):
             "Ton proche pourra recevoir une demande à partir de \(date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "fr_CA"))))."
         case .noUsableContact(nil): "Ajoute d'abord un proche."
+        case .notJoined: "Ton proche doit d'abord ouvrir le lien d'invitation que tu lui as envoyé."
         case .alreadyPending: "Une demande est déjà en attente."
         case .alreadyPaused: "Une pause est déjà en cours."
         case .locked: "Pour le retirer, demande d'abord une pause à un proche."
@@ -90,18 +100,31 @@ struct AppData: Codable, Equatable {
 
     // MARK: Proches
 
-    mutating func addContact(name: String, handle: String, now: Date) throws {
+    mutating func addContact(name: String, handle: String = "", now: Date, invite: Bool = false) throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let handle = handle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, Contact.isReachable(handle) else { throw RuleError.missingInfo }
-        guard contacts.count < Self.maxContacts else { throw RuleError.tooManyContacts }
-        guard !contacts.contains(where: { Self.key($0.handle) == Self.key(handle) }) else { throw RuleError.duplicateContact }
-        contacts.append(Contact(name: name, handle: handle, added: now))
+        guard !name.isEmpty, handle.isEmpty || Contact.isReachable(handle) else { throw RuleError.missingInfo }
+        guard contacts.filter({ $0.leaving == nil }).count < Self.maxContacts else { throw RuleError.tooManyContacts }
+        guard !contacts.contains(where: { Self.same($0, name: name, handle: handle) }) else { throw RuleError.duplicateContact }
+        contacts.append(Contact(name: name, handle: handle, added: now, awaitingInvite: invite ? true : nil))
     }
 
-    mutating func removeContact(_ id: UUID) throws {
-        guard !onboarded || contacts.count > 1 else { throw RuleError.lastContact }
-        contacts.removeAll { $0.id == id }
+    /// Pendant l'accueil, retiré tout de suite. Ensuite, le proche reste en place encore 3 h.
+    mutating func removeContact(_ id: UUID, now: Date) throws {
+        guard let i = contacts.firstIndex(where: { $0.id == id }) else { return }
+        guard contacts[i].leaving == nil else { throw RuleError.alreadyLeaving }
+        guard !onboarded || contacts.filter({ $0.leaving == nil }).count > 1 else { throw RuleError.lastContact }
+        if onboarded { contacts[i].leaving = now.addingTimeInterval(Contact.removalDelay) } else { contacts.remove(at: i) }
+    }
+
+    mutating func keepContact(_ id: UUID) {
+        if let i = contacts.firstIndex(where: { $0.id == id }) { contacts[i].leaving = nil }
+    }
+
+    /// Même coordonnée si les deux en ont une ; sinon, même prénom.
+    private static func same(_ c: Contact, name: String, handle: String) -> Bool {
+        if !c.handle.isEmpty, !handle.isEmpty { return key(c.handle) == key(handle) }
+        return c.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
     private static func key(_ handle: String) -> String {
@@ -128,7 +151,10 @@ struct AppData: Codable, Equatable {
         guard !isPaused(now) else { throw RuleError.alreadyPaused }
         guard request?.status != .pending else { throw RuleError.alreadyPending }
         let usable = contacts.filter { $0.isUsable(now) }
-        guard !usable.isEmpty else { throw RuleError.noUsableContact(contacts.map(\.usableAt).min()) }
+        guard !usable.isEmpty else {
+            guard contacts.contains(where: \.joined) else { throw contacts.isEmpty ? RuleError.noUsableContact(nil) : RuleError.notJoined }
+            throw RuleError.noUsableContact(contacts.filter(\.joined).map(\.usableAt).min())
+        }
         request = PauseRequest(minutes: minutes, message: message, created: now, contacts: usable)
     }
 
@@ -151,9 +177,14 @@ struct AppData: Codable, Equatable {
     }
 
     /// Fait le ménage : demande sans réponse, pause terminée.
-    mutating func refresh(_ now: Date) {
+    /// Renvoie les proches dont le retrait vient de prendre effet.
+    @discardableResult
+    mutating func refresh(_ now: Date) -> [Contact] {
+        let gone = contacts.filter { ($0.leaving ?? .distantFuture) <= now }
+        contacts.removeAll { gone.contains($0) }
         if let r = request, r.status == .pending, r.isExpired(now) { request?.status = .expired }
         if let p = pause, now >= p.end { pause = nil }
+        return gone
     }
 }
 

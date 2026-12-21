@@ -322,3 +322,14 @@ struct SiteLogo: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Une phrase en haut d'un onglet : à quoi sert la page, en mots simples.
+struct Intro: View {
+    let text: String
+    var body: some View {
+        Section {} header: {
+            Text(text).font(.body).foregroundStyle(.white.opacity(0.9)).textCase(nil)
+                .fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
+        }
+    }
+}

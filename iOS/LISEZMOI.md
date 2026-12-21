@@ -56,3 +56,9 @@ La section Démo n'existe que dans la version de développement.
 - Envoi réel aux proches, compte et synchronisation : `PauseGateway` dans `App/AppStore.swift` attend Firebase. D'ici là, la version Release refuse d'envoyer une demande.
 - Sites ajoutés par adresse : iOS affiche son propre message, pas l'écran de Nimbus.
 - iOS permet toujours de retirer l'accès à Temps d'écran dans Réglages ou de supprimer l'app. L'app affiche alors « Blocage inactif ».
+
+## Serveur (Firebase)
+
+Le compte, les invitations et les demandes aux proches passent par Firebase, sans SDK (`App/Cloud.swift`). Pour les activer, copier `Config/Firebase.exemple.xcconfig` en `Config/Firebase.xcconfig` et le remplir. Ce fichier n'est jamais commité. Sans lui, l'app se compile sans compte : en Debug, on répond à la place du proche dans l'app.
+
+Les règles du serveur et les pages du proche sont dans `web/` : `firebase deploy` depuis ce dossier.

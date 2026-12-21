@@ -6,7 +6,10 @@ struct BlocksView: View {
 
     var body: some View {
         NavigationStack {
-            List { BlockSections() }
+            List {
+                Intro(text: "Ce qui est bloqué sur cet iPhone. Ajouter est libre ; retirer demande une pause accordée par un proche.")
+                BlockSections()
+            }
                 .navigationTitle("Blocages")
                 .settingsButton()
                 .moodBackground()

@@ -5,6 +5,7 @@ struct SettingsSheet: View {
     @EnvironmentObject var store: RulesStore
     @EnvironmentObject var router: AppRouter
     @ObservedObject private var health = SystemHealth.shared
+    @ObservedObject private var link = AccountLink.shared
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -18,6 +19,9 @@ struct SettingsSheet: View {
                     row("person.crop.circle.fill", "Tes coordonnées",
                         store.ownHandles.isEmpty ? "Ajoute ton courriel et ton numéro." : store.ownHandles.joined(separator: " · "),
                         store.profileComplete ? "Modifier" : "Compléter", .profile)
+                    row("laptopcomputer.and.iphone", "Compte Immerseal",
+                        link.session.map { "Relié à \($0.name.isEmpty ? $0.email : $0.name)." } ?? "Relie ce Mac au compte de ton iPhone.",
+                        link.session == nil ? "Relier…" : "Voir", .link)
 
                     title("Protection")
                     row(health.problems.isEmpty ? "checkmark.shield.fill" : "exclamationmark.shield.fill", "État de la protection",

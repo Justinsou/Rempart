@@ -27,19 +27,32 @@ final class AppStore: ObservableObject {
     @Published var tab: Tab = .home
     @Published var alert: String?
 
+    /// Le compte connecté, s'il y en a un. Sans serveur configuré (développement), il reste vide.
+    @Published private(set) var session: CloudAccount.Session?
+    /// Compte de démo de l'équipe d'Apple : ses proches répondent oui tout seuls.
+    @Published private(set) var isReviewer = false
+
+    static let usesCloud = CloudConfig.isReady
     #if DEBUG
-    static let isDemo = true
-    private let gateway: PauseGateway = DemoGateway()
+    /// En développement sans serveur, on répond à la place du proche dans l'app.
+    static let isDemo = !usesCloud
+    private let gateway: PauseGateway = usesCloud ? CloudGateway() : DemoGateway()
     #else
     static let isDemo = false
-    private let gateway: PauseGateway = NotConnectedGateway()
+    private let gateway: PauseGateway = usesCloud ? CloudGateway() : NotConnectedGateway()
     #endif
+    private let cloud = CloudGateway()
+    private var checking = false
 
     init() {
         data = Vault.loadData() ?? AppData()
         selection = Vault.loadSelection() ?? FamilyActivitySelection()
         refresh()
+        Task { await loadSession() }
     }
+
+    /// Faut-il un compte pour continuer ? Seulement quand le serveur existe.
+    var needsAccount: Bool { Self.usesCloud && session == nil }
 
     var blockedCount: Int {
         selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count + data.sites.count
@@ -57,11 +70,30 @@ final class AppStore: ObservableObject {
         authorized = AuthorizationCenter.shared.authorizationStatus != .notDetermined
             && AuthorizationCenter.shared.authorizationStatus != .denied
         let before = data
-        data.refresh(now)
+        let gone = data.refresh(now)
+        if Self.usesCloud { for c in gone { Task { await cloud.forget(c) } } }
         if data != before { Vault.save(data) }
         if before.pause != nil, data.pause == nil { Blocker.stopMonitoring() }
         applyIfNeeded(now)
         if data.onboarded, Vault.consumeAskScreen() { tab = .pause }
+        Task { await checkServer() }
+    }
+
+    /// Réponse du proche, invitations ouvertes. Appelé souvent : un seul passage à la fois.
+    private func checkServer() async {
+        guard Self.usesCloud, session != nil, !isReviewer, !checking else { return }
+        checking = true
+        defer { checking = false }
+        if let r = data.request, r.status == .pending, let status = try? await cloud.status(r.id) {
+            if status == "approved" { answer(r.id, approved: true) }
+            if status == "denied" { answer(r.id, approved: false) }
+        }
+        for c in data.contacts where !c.joined {
+            if (try? await cloud.hasJoined(c)) == true, let i = data.contacts.firstIndex(where: { $0.id == c.id }) {
+                data.contacts[i].awaitingInvite = nil
+                Vault.save(data)
+            }
+        }
     }
 
     private func applyIfNeeded(_ now: Date = .now) {
@@ -109,12 +141,35 @@ final class AppStore: ObservableObject {
 
     // MARK: Proches
 
-    /// Renvoie vrai si le proche a été ajouté.
-    func addContact(name: String, handle: String) throws {
-        try data.addContact(name: name, handle: handle, now: .now)
+    /// Ajoute le proche. Avec le serveur, renvoie le message d'invitation à lui envoyer.
+    func addContact(name: String, handle: String = "") async throws -> Outgoing? {
+        var next = data
+        let invite = Self.usesCloud && !isReviewer
+        // Le compte de démo d'Apple n'a pas à attendre 30 min : ses proches répondent seuls.
+        try next.addContact(name: name, handle: handle, now: isReviewer ? .now.addingTimeInterval(-Contact.delay) : .now, invite: invite)
+        guard invite, let contact = next.contacts.last else {
+            data = next
+            Vault.save(data)
+            return nil
+        }
+        guard let session else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        let link = try await cloud.invite(contact, from: session)
+        data = next
         Vault.save(data)
+        return Outgoing.invite(contact, link: link, from: session.name)
     }
-    func removeContact(_ id: UUID) { change { try $0.removeContact(id) } }
+
+    func inviteAgain(_ contact: Contact) -> Outgoing? {
+        guard let session else { return nil }
+        return Outgoing.invite(contact, link: CloudGateway.inviteLink(contact.id), from: session.name)
+    }
+
+    func removeContact(_ id: UUID) {
+        let contact = data.contacts.first { $0.id == id }
+        change { try $0.removeContact(id, now: .now) }
+        if Self.usesCloud, let contact, !data.contacts.contains(where: { $0.id == id }) { Task { await cloud.forget(contact) } }
+    }
+    func keepContact(_ id: UUID) { change { $0.keepContact(id) } }
     func moveContacts(from: IndexSet, to: Int) { change { $0.contacts.move(fromOffsets: from, toOffset: to) } }
 
     // MARK: Pauses
@@ -123,13 +178,32 @@ final class AppStore: ObservableObject {
         var draft = data
         do {
             try draft.ask(minutes: minutes, message: message, now: .now)
-            try await gateway.send(draft.request!)
-            data.request = draft.request
+            let request = draft.request!
+            if !isReviewer { try await gateway.send(request) }
+            data.request = request
             Vault.save(data)
+            if isReviewer {
+                // Démo pour l'équipe d'Apple : le proche fictif accepte après quelques secondes.
+                Task {
+                    try? await Task.sleep(for: .seconds(8))
+                    answer(request.id, approved: true)
+                }
+            }
         } catch { alert = error.localizedDescription }
     }
 
-    func cancelRequest() { change { $0.cancelRequest() } }
+    /// Le message à envoyer au proche dont c'est le tour.
+    func requestMessage(_ now: Date = .now) -> Outgoing? {
+        guard Self.usesCloud, !isReviewer, let r = data.request, r.status == .pending,
+              let contact = r.currentContact(now), let session else { return nil }
+        return Outgoing.request(r, to: contact, link: CloudGateway.requestLink(r.id), from: session.name)
+    }
+
+    func cancelRequest() {
+        let id = data.request?.id
+        change { $0.cancelRequest() }
+        if Self.usesCloud, !isReviewer, let id { Task { try? await cloud.cancel(id) } }
+    }
 
     /// Remet le blocage tout de suite, sans attendre la fin de la pause.
     func endPause() {
@@ -153,8 +227,109 @@ final class AppStore: ObservableObject {
         Vault.save(data)
     }
 
+    // MARK: Compte
+
+    private func loadSession() async {
+        guard Self.usesCloud else { return }
+        session = await CloudAccount.shared.current()
+        if let session { isReviewer = await cloud.isReviewer(session.uid) }
+    }
+
+    func signUp(name: String, email: String, password: String) async throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CloudError("Écris ton prénom : tes proches le verront dans tes demandes.") }
+        guard password.count >= 8 else { throw CloudError.auth("WEAK_PASSWORD") }
+        let s = try await CloudAccount.shared.signUp(name: name, email: email.trimmingCharacters(in: .whitespaces), password: password)
+        try? await cloud.saveProfile(s)
+        session = s
+        isReviewer = false
+    }
+
+    func signIn(email: String, password: String) async throws {
+        let s = try await CloudAccount.shared.signIn(email: email.trimmingCharacters(in: .whitespaces), password: password)
+        isReviewer = await cloud.isReviewer(s.uid)
+        session = s
+    }
+
+    func signInWithApple(idToken: String, rawNonce: String, givenName: String?) async throws {
+        let s = try await CloudAccount.shared.signInWithApple(idToken: idToken, rawNonce: rawNonce, givenName: givenName)
+        if !s.name.isEmpty { try? await cloud.saveProfile(s) }
+        isReviewer = await cloud.isReviewer(s.uid)
+        session = s
+    }
+
+    func signInWithGoogle(idToken: String) async throws {
+        let s = try await CloudAccount.shared.signInWithGoogle(idToken: idToken)
+        if !s.name.isEmpty { try? await cloud.saveProfile(s) }
+        isReviewer = await cloud.isReviewer(s.uid)
+        session = s
+    }
+
+    /// Avec Apple, le prénom peut manquer (masqué ou deuxième connexion) : on le demande une fois.
+    func setName(_ name: String) async throws {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw CloudError("Écris ton prénom : tes proches le verront dans tes demandes.") }
+        await CloudAccount.shared.rename(name)
+        guard let s = await CloudAccount.shared.current() else { return }
+        try await cloud.saveProfile(s)
+        session = s
+    }
+
+    /// Relie un Mac : le code QR du Mac contient un identifiant et une clé. La session part chiffrée avec cette clé.
+    func linkMac(_ code: String) async throws {
+        guard let link = MacLink(code) else { throw CloudError("Ce code QR ne vient pas d'Immerseal sur Mac.") }
+        guard let data = await CloudAccount.shared.exportForLink() else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        try await cloud.sendLink(link, session: data)
+    }
+
+    func resetPassword(email: String) async throws {
+        try await CloudAccount.shared.resetPassword(email: email.trimmingCharacters(in: .whitespaces))
+    }
+
+    func signOut() async {
+        await CloudAccount.shared.signOut()
+        session = nil
+        isReviewer = false
+    }
+
+    /// Efface le compte, ses invitations et ses demandes. Le blocage reste sur l'iPhone.
+    func deleteAccount() async {
+        guard let session else { return }
+        do {
+            if session.provider == "apple.com" {
+                // Exigé par Apple. Si la clé d'Apple n'est pas encore réglée dans Firebase, on supprime quand même.
+                let code = try await AppleReauth().authorizationCode()
+                try? await CloudAccount.shared.revokeApple(authorizationCode: code)
+            }
+            try await cloud.eraseEverything(uid: session.uid)
+            try await CloudAccount.shared.deleteAccount()
+            self.session = nil
+            isReviewer = false
+            // Les proches étaient liés au compte : il faudra les réinviter.
+            for i in data.contacts.indices { data.contacts[i].awaitingInvite = true }
+            data.request = nil
+            Vault.save(data)
+        } catch { alert = "Le compte n'a pas pu être supprimé : \(error.localizedDescription)" }
+    }
+
     #if DEBUG
     /// Saute l'heure d'attente d'un nouveau proche, pour essayer une demande tout de suite.
     func demoSkipDelay() { change { d in for i in d.contacts.indices { d.contacts[i].added = .now.addingTimeInterval(-Contact.delay) } } }
     #endif
+}
+
+/// Un texte prêt à envoyer au proche par Messages ou par courriel, depuis le téléphone de l'utilisateur.
+struct Outgoing: Identifiable {
+    let id = UUID()
+    let contact: Contact
+    let text: String
+
+    static func invite(_ c: Contact, link: URL, from name: String) -> Outgoing {
+        Outgoing(contact: c, text: "Salut \(c.name), j'utilise \(AppInfo.name) pour passer moins de temps sur mon téléphone. Accepterais-tu d'être la personne qui m'accorde mes pauses ? Ouvre ce lien pour accepter : \(link.absoluteString)")
+    }
+
+    static func request(_ r: PauseRequest, to c: Contact, link: URL, from name: String) -> Outgoing {
+        let reason = r.message.isEmpty ? "" : " Raison : « \(r.message) »."
+        return Outgoing(contact: c, text: "Salut \(c.name), je te demande une pause de \(r.minutes) min sur mon téléphone.\(reason) Réponds ici : \(link.absoluteString)")
+    }
 }

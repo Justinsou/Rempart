@@ -72,6 +72,15 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </plist>
 EOF
 
+# Serveur (Firebase) : mêmes valeurs que l'app iPhone, lues dans son fichier privé (jamais commité).
+FIREBASE_CONFIG="$ROOT/iOS/Config/Firebase.xcconfig"
+if [ -f "$FIREBASE_CONFIG" ]; then
+  KEY="$(sed -n 's/^FIREBASE_API_KEY *= *//p' "$FIREBASE_CONFIG" | tr -d '[:space:]')"
+  PROJECT="$(sed -n 's/^FIREBASE_PROJECT_ID *= *//p' "$FIREBASE_CONFIG" | tr -d '[:space:]')"
+  [ -n "$KEY" ] && plutil -insert FirebaseAPIKey -string "$KEY" "$APP/Contents/Info.plist"
+  [ -n "$PROJECT" ] && plutil -insert FirebaseProjectID -string "$PROJECT" "$APP/Contents/Info.plist"
+fi
+
 if [ -n "$CONTRIBUTION_URL" ]; then
   plutil -insert ContributionURL -string "$CONTRIBUTION_URL" "$APP/Contents/Info.plist"
 fi

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Connexion · Immerseal</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <img class="nuage" src="/nuage.svg" alt="">
+  <section data-step id="chargement"><p>Connexion à Google…</p></section>
+  <section data-step id="erreur" hidden>
+    <h1>Oups</h1>
+    <p id="erreur-texte" class="erreur"></p>
+    <div class="actions"><button id="reessayer">Réessayer</button></div>
+  </section>
+</main>
+<script type="module">
+// Connexion Google pour l'app iPhone : la page renvoie le jeton Google à l'app, qui ouvre la session elle-même.
+import { auth, $, fail } from "/proche.js";
+import { GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const params = new URLSearchParams(location.search);
+if (params.get("state")) sessionStorage.setItem("state", params.get("state"));
+const state = sessionStorage.getItem("state") || "";
+
+async function start() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  await signInWithRedirect(auth, provider);
+}
+$("reessayer").onclick = () => start().catch(() => fail("La connexion n'a pas marché."));
+
+try {
+  const result = await getRedirectResult(auth);
+  const token = result && GoogleAuthProvider.credentialFromResult(result)?.idToken;
+  if (token) {
+    sessionStorage.removeItem("state");
+    location.replace(`immerseal://google#id_token=${encodeURIComponent(token)}&state=${encodeURIComponent(state)}`);
+  } else if (params.get("state")) {
+    await start();
+  } else {
+    fail("Ouvre cette page depuis l'app Immerseal.");
+  }
+} catch (e) {
+  fail("La connexion n'a pas marché. " + (e.message || ""));
+}
+</script>
+</body>
+</html>

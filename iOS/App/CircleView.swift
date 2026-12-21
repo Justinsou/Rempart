@@ -3,7 +3,10 @@ import SwiftUI
 struct CircleView: View {
     var body: some View {
         NavigationStack {
-            List { ContactSections() }
+            List {
+                Intro(text: "Les personnes qui peuvent t'accorder une pause. Quand tu en demandes une, elles reçoivent un lien et répondent oui ou non.")
+                ContactSections()
+            }
                 .navigationTitle("Proches")
                 .toolbar { ToolbarItem(placement: .topBarLeading) { EditButton() } }
                 .settingsButton()
@@ -15,76 +18,76 @@ struct CircleView: View {
 struct ContactSections: View {
     @EnvironmentObject var store: AppStore
     @State private var name = ""
-    @State private var handle = ""
+    @State private var outgoing: Outgoing?
     @State private var problem: String?
-    @State private var left = false
     @State private var added = 0
-    @FocusState private var focus: Field?
-    private enum Field { case name, handle }
+    @State private var adding = false
+    @FocusState private var focus: Bool
 
     var body: some View {
+        Group { sections }.share($outgoing)
+    }
+
+    @ViewBuilder private var sections: some View {
         if !store.data.contacts.isEmpty {
             Section {
                 ForEach(Array(store.data.contacts.enumerated()), id: \.element.id) { i, c in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(i + 1). \(c.name)").font(.headline)
-                        Text(c.isUsable(.now) ? c.handle : "Disponible à \(c.usableAt.formatted(date: .omitted, time: .shortened))")
+                        Text(c.leaving.map { "Retiré à \($0.formatted(date: .omitted, time: .shortened))" } ?? (!c.joined ? "N'a pas encore accepté l'invitation" : c.isUsable(.now) ? "Prêt à recevoir tes demandes" : "Prêt à \(c.usableAt.formatted(date: .omitted, time: .shortened))"))
                             .font(.subheadline).opacity(0.85)
+                        if c.leaving != nil {
+                            Button("Garder ce proche") { store.keepContact(c.id) }.font(.subheadline.weight(.semibold)).padding(.top, 4)
+                        } else if !c.joined, let message = store.inviteAgain(c) {
+                            Button("Renvoyer l'invitation", systemImage: "square.and.arrow.up") { outgoing = message }.font(.subheadline.weight(.semibold)).padding(.top, 4)
+                        }
                     }
                 }
                 .onMove { store.moveContacts(from: $0, to: $1) }
                 .onDelete { for i in $0 { store.removeContact(store.data.contacts[i].id) } }
-            } header: { Text("Ordre des demandes").note() } footer: {
-                Text("Si le premier ne répond pas en 10 minutes, la demande passe au suivant.").note()
+            } header: { Text("Tes proches, dans l'ordre").note() } footer: {
+                Text("Ta demande va d'abord au premier. Sans réponse en 10 minutes, elle passe au suivant. Touche Modifier pour changer l'ordre. Un proche retiré reste en place encore 3 heures.").note()
             }.rowGlass()
         }
         if store.data.contacts.count < AppData.maxContacts {
             Section {
-                TextField("Nom", text: $name, prompt: Text("Nom").foregroundStyle(.white.opacity(0.7)))
-                    .textContentType(.name)
-                    .focused($focus, equals: .name).submitLabel(.next).onSubmit { focus = .handle }
-                HStack {
-                    TextField("Courriel ou téléphone", text: $handle, prompt: Text("Courriel ou téléphone").foregroundStyle(.white.opacity(0.7)))
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.emailAddress)
-                        .focused($focus, equals: .handle).submitLabel(.done).onSubmit(add)
-                    if Contact.isReachable(handle) {
-                        Image(systemName: "checkmark.circle.fill").accessibilityLabel("Coordonnées valides")
-                            .transition(Motion.popIn)
-                    }
-                }
-                .motion(Motion.pop, value: Contact.isReachable(handle))
-                if let error {
-                    Label(error, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium))
+                TextField("Prénom", text: $name, prompt: Text("Son prénom").foregroundStyle(.white.opacity(0.7)))
+                    .textContentType(.givenName)
+                    .focused($focus).submitLabel(.send).onSubmit(add)
+                if let problem {
+                    Label(problem, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium))
                         .foregroundStyle(Color(hex: 0xFFC9C9))
                 }
-                Button("Ajouter ce proche", action: add).disabled(name.isEmpty || handle.isEmpty)
+                Button(action: add) {
+                    Label(adding ? "Un instant…" : AppStore.usesCloud ? "Ajouter et envoyer l'invitation" : "Ajouter ce proche",
+                          systemImage: AppStore.usesCloud ? "square.and.arrow.up" : "plus.circle.fill")
+                }
+                .disabled(adding || name.trimmingCharacters(in: .whitespaces).isEmpty)
             } header: { Text("Ajouter un proche").note() } footer: {
-                Text("Trois proches au maximum. Un nouveau proche peut recevoir une demande après une heure.").note()
+                Text(AppStore.usesCloud
+                     ? "Tu choisis comment envoyer le lien : Messages, Messenger, WhatsApp, courriel… Ton proche l'ouvre pour accepter. Il pourra répondre à tes demandes 30 minutes après. Trois proches au maximum."
+                     : "Trois proches au maximum. Un nouveau proche peut recevoir une demande après 30 minutes. Un proche retiré reste en place encore 3 heures.").note()
             }
             .rowGlass()
             .sensoryFeedback(.success, trigger: added)
-            .onChange(of: focus) { old, _ in if old == .handle { Motion.run { left = true } } }
-            .onChange(of: handle) { _, new in problem = nil; if new.isEmpty { left = false } }
+            .onChange(of: name) { problem = nil }
         }
     }
 
-    /// L'erreur attend qu'on ait quitté le champ, et disparaît dès que la valeur est bonne.
-    private var error: String? {
-        if let problem { return problem }
-        guard left, !handle.isEmpty, !Contact.isReachable(handle) else { return nil }
-        return "Écris un courriel complet ou un numéro de téléphone."
-    }
-
     private func add() {
-        do {
-            try withAnimation(Motion.reduced ? nil : Motion.move) {
-                try store.addContact(name: name, handle: handle)
-                name = ""; handle = ""; problem = nil; left = false
+        guard !adding else { return }
+        adding = true
+        Task {
+            do {
+                let message = try await store.addContact(name: name)
+                Motion.run { name = ""; problem = nil }
+                focus = false
+                added += 1
+                outgoing = message
+            } catch {
+                Motion.run { problem = error.localizedDescription }
             }
-            focus = nil
-            added += 1
-        } catch {
-            Motion.run { left = true; problem = Contact.isReachable(handle) || handle.isEmpty ? error.localizedDescription : nil }
+            adding = false
         }
     }
 }

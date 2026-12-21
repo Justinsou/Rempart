@@ -1,0 +1,107 @@
+rules_version = '2';
+
+// Immerseal. Ce que chacun peut lire et écrire.
+// - invites/{id} : une par proche. Le propriétaire la crée ; le proche la réclame une seule fois en se connectant.
+// - requests/{id} : une par demande de pause. Seuls les proches réclamés peuvent répondre.
+// - users/{uid} : le prénom du compte.
+// - pairings/{id} : liaison du Mac par code QR, 10 minutes.
+    // - reviewers/{uid} : comptes de démo pour l'équipe d'Apple, écrits seulement depuis la console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function viaProvider() {
+      // Un proche s'identifie avec Google ou Apple, pas avec un compte anonyme.
+      return request.auth.token.firebase.sign_in_provider in ['google.com', 'apple.com'];
+    }
+
+    match /users/{uid} {
+      allow read, delete: if signedIn() && me() == uid;
+      allow write: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+    }
+
+    // Liaison du Mac par code QR. Le document ne contient que la session chiffrée : sans la clé du code,
+    // il est illisible. Le Mac n'a pas encore de compte, donc la lecture se fait sans connexion,
+    // par identifiant (aléatoire) seulement, et pendant 10 minutes.
+    match /pairings/{id} {
+      allow get: if request.time < resource.data.created + duration.value(10, 'm');
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'box', 'created'])
+        && request.resource.data.owner == me()
+        && request.resource.data.created == request.time
+        && request.resource.data.box is string && request.resource.data.box.size() < 4000;
+      allow list, delete: if signedIn() && resource.data.owner == me();
+    }
+
+    match /reviewers/{uid} {
+      allow get: if signedIn() && me() == uid;
+    }
+
+    match /invites/{id} {
+      // Lire une invitation demande son identifiant (aléatoire, dans le lien).
+      allow get: if signedIn() && (resource.data.owner == me() || resource.data.contactUid == null || resource.data.contactUid == me());
+      allow list: if signedIn() && resource.data.owner == me();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'contactName', 'contactUid', 'created'])
+        && request.resource.data.owner == me()
+        && request.resource.data.contactUid == null
+        && request.resource.data.created == request.time
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 60
+        && request.resource.data.contactName is string && request.resource.data.contactName.size() <= 60;
+      // Le proche accepte : une seule fois, jamais avec le compte du propriétaire.
+      allow update: if signedIn() && viaProvider()
+        && resource.data.contactUid == null
+        && resource.data.owner != me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contactUid', 'claimed'])
+        && request.resource.data.contactUid == me()
+        && request.resource.data.claimed == request.time;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+
+    match /requests/{id} {
+      function invite(i) {
+        return get(/databases/$(database)/documents/invites/$(request.resource.data.inviteIds[i])).data;
+      }
+      // Proche à moi, qui a accepté, ajouté depuis au moins 30 minutes.
+      function validContact(i) {
+        let inv = invite(i);
+        return inv.owner == me()
+          && inv.contactUid == request.resource.data.contactUids[i]
+          && inv.created + duration.value(30, 'm') <= request.time;
+      }
+      function pending() { return resource.data.status == 'pending'; }
+      function stillOpen() { return request.time < resource.data.created + duration.value(30, 'm'); }
+
+      allow get: if signedIn() && (resource.data.owner == me() || me() in resource.data.contactUids);
+      allow list: if signedIn() && resource.data.owner == me();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['owner', 'ownerName', 'minutes', 'message', 'inviteIds', 'contactUids', 'status', 'created'])
+        && request.resource.data.owner == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.created == request.time
+        && request.resource.data.minutes is int && request.resource.data.minutes >= 15 && request.resource.data.minutes <= 1440
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 60
+        && request.resource.data.inviteIds is list && request.resource.data.contactUids is list
+        && request.resource.data.inviteIds.size() == request.resource.data.contactUids.size()
+        && request.resource.data.inviteIds.size() >= 1 && request.resource.data.inviteIds.size() <= 3
+        && validContact(0)
+        && (request.resource.data.inviteIds.size() < 2 || validContact(1))
+        && (request.resource.data.inviteIds.size() < 3 || validContact(2));
+      // Le propriétaire peut seulement annuler.
+      allow update: if signedIn() && resource.data.owner == me() && pending()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'cancelled';
+      // Un proche répond oui ou non, tant que la demande est ouverte.
+      allow update: if signedIn() && me() in resource.data.contactUids && me() != resource.data.owner
+        && pending() && stillOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answeredBy', 'answered'])
+        && request.resource.data.status in ['approved', 'denied']
+        && request.resource.data.answeredBy == me()
+        && request.resource.data.answered == request.time;
+      allow delete: if signedIn() && resource.data.owner == me();
+    }
+  }
+}
