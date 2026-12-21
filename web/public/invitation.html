@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Invitation · Immerseal</title>
-<link rel="stylesheet" href="/style.css">
+<meta name="theme-color" content="#0B5563">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
-<body>
+<body class="page" data-mood="waiting">
 <main>
-  <img class="nuage" src="/nuage.svg" alt="">
-  <section data-step id="chargement"><p>Un instant…</p></section>
+  <img class="nimbus flotte" src="/nimbus/waiting.svg" alt="" data-nimbus>
+  <section data-step id="chargement" data-mood="waiting"><p>Un instant…</p></section>
 
-  <section data-step id="connexion" hidden>
+  <section data-step id="connexion" data-mood="waiting" hidden>
     <h1>Quelqu'un te fait confiance</h1>
     <p>Une personne utilise Immerseal pour passer moins de temps sur son téléphone. Elle aimerait que ce soit toi qui lui accordes ses pauses.</p>
-    <div class="carte">
-      <p><strong>Ce que ça veut dire :</strong> quand elle voudra rouvrir une app bloquée, tu recevras un message avec un lien. Tu réponds oui ou non. C'est tout.</p>
+    <div class="verre">
+      <p><strong>Ce que ça veut dire :</strong> quand elle voudra rouvrir une app bloquée, tu recevras un message avec un lien. Tu réponds oui ou non. C'est tout.</p>
       <p>Tu n'installes rien. Tu peux refuser n'importe quelle demande.</p>
     </div>
     <div class="actions">
@@ -25,20 +27,21 @@
     <p class="petit">Ton compte Google sert seulement à vérifier que c'est bien toi qui réponds. Immerseal garde ton identifiant Google, pas tes courriels ni tes contacts. <a href="/confidentialite">Confidentialité</a></p>
   </section>
 
-  <section data-step id="fait" hidden>
+  <section data-step id="fait" data-mood="pause" hidden>
     <h1>C'est noté</h1>
     <p id="fait-texte"></p>
     <p class="petit">Tu peux fermer cette page.</p>
   </section>
 
-  <section data-step id="erreur" hidden>
+  <section data-step id="erreur" data-mood="broken" hidden>
     <h1>Oups</h1>
     <p id="erreur-texte" class="erreur"></p>
     <div class="actions"><button class="second" id="changer">Utiliser un autre compte Google</button></div>
   </section>
+  <p class="petit pied-proche"><a href="/">Immerseal</a> · <a href="/confidentialite">Confidentialité</a></p>
 </main>
 <script type="module">
-import { db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js";
+import { db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js?v=2";
 
 const id = idFromPath();
 const ref = doc(db, "invites", id);

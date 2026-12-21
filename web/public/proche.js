@@ -17,8 +17,17 @@ export { doc, getDoc, updateDoc, serverTimestamp };
 export const idFromPath = () => decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
 
 export const $ = (id) => document.getElementById(id);
-export function show(id) {
+/** Affiche une étape. Le fond et Nimbus prennent l'humeur de l'étape, comme dans l'app. */
+export function show(id, mood) {
   for (const s of document.querySelectorAll("section[data-step]")) s.hidden = s.id !== id;
+  setMood(mood || document.getElementById(id)?.dataset.mood || "calm");
+}
+const couleurs = { calm: "#2B2670", pause: "#8A4708", waiting: "#0B5563", blocked: "#6E1F45", broken: "#3A3A44" };
+export function setMood(mood) {
+  document.body.dataset.mood = mood;
+  const nimbus = document.querySelector("[data-nimbus]");
+  if (nimbus) nimbus.src = `/nimbus/${mood}.svg`;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", couleurs[mood]);
 }
 export function fail(message) {
   $("erreur-texte").textContent = message;

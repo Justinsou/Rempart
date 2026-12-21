@@ -33,8 +33,7 @@
     ],
     "ignore": [
       "firebase.json",
-      "**/.*",
-      "confidentialite.html"
+      "**/.*"
     ]
   }
 }
