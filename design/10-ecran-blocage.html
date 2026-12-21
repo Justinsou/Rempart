@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran de blocage · Immerseal iPhone</title>
+<link rel="stylesheet" href="commun.css">
+<script src="composants.js"></script>
+<style>
+  .shield { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 120px 28px 40px; text-align: center; }
+  .shield .t { font-size: 22px; font-weight: 700; margin-top: 18px; }
+  .shield .s { color: var(--soft); margin-top: 10px; font-size: 16px; }
+</style>
+</head>
+<body>
+<main class="doc">
+<header>
+  <a class="crumb" href="index.html">← Toutes les pages</a>
+  <h1>10 · Écran de blocage</h1>
+  <p class="lede">C'est iOS qui dessine cet écran : on ne choisit que la couleur du fond, une image, un titre, un sous-titre et deux boutons. Les pistes jouent donc sur les mots, l'image et ce que font les boutons.</p>
+  <div class="today"><strong>Aujourd'hui :</strong> fond framboise, Nimbus fâché, « Instagram attend un proche », « Tu as choisi de la bloquer. Un proche peut t'accorder une pause. », boutons « Fermer » et « Demander une pause ».
+    <ul>
+      <li>« Demander une pause » ne peut pas ouvrir l'app (limite d'iOS) : il faut une notification qui y mène.</li>
+      <li>Le texte est le même à chaque fois : on finit par ne plus le lire.</li>
+    </ul>
+  </div>
+</header>
+<!-- retenu -->
+<section class="retenu">
+  <h2>Le calme blanc, un seul bouton</h2>
+  <p>Fond clair et nacré, Nimbus tranquille, deux mots. Un seul bouton : quitter l'app ou le site. Rien pour demander une pause ici : la personne ouvrira Immerseal elle-même si elle en a vraiment besoin, et ce petit effort fait partie de l'idée.</p>
+  <div class="flow">
+    <div class="shot"><div class="phone m-light"><div class="scr">
+      <div class="col center" style="flex:1;align-items:center;padding:130px 28px 40px;color:var(--ink)">
+        <span class="nimbus" data-s="150" data-mood="calm"></span>
+        <div style="font-size:24px;font-weight:700;margin-top:20px">Pas maintenant</div>
+        <div style="color:rgb(20 16 58 / .7);margin-top:10px;font-size:16px">Instagram est fermé pour l'instant.</div>
+        <div class="grow"></div>
+        <div class="btn" style="width:100%;background:var(--ink);color:#fff">Quitter Instagram</div>
+      </div>
+    </div></div><div class="cap">Une app : le bouton ferme l'app et ramène à l'écran d'accueil.</div></div>
+    <div class="shot"><div class="phone m-light"><div class="scr">
+      <div class="col center" style="flex:1;align-items:center;padding:130px 28px 40px;color:var(--ink)">
+        <span class="nimbus" data-s="150" data-mood="calm"></span>
+        <div style="font-size:24px;font-weight:700;margin-top:20px">Pas maintenant</div>
+        <div style="color:rgb(20 16 58 / .7);margin-top:10px;font-size:16px">reddit.com est fermé pour l'instant.</div>
+        <div class="grow"></div>
+        <div class="btn" style="width:100%;background:var(--ink);color:#fff">Quitter le site</div>
+      </div>
+    </div></div><div class="cap">Un site : même écran, le bouton ferme la page.</div></div>
+  </div>
+  <div class="steps">
+    <div><b>Dans le code</b><code>ShieldConfiguration</code> : fond clair, Nimbus calme, titre et sous-titre ci-dessus, <code>primaryButtonLabel</code> seul, sans bouton secondaire. <code>ShieldAction</code> répond <code>.close</code>.</div>
+    <div><b>Ce qui disparaît</b>« Demander une pause » et sa notification. La demande se fait seulement dans l'app.</div>
+  </div>
+</section>
+
+<!-- /retenu -->
+<h2 class="old">Les 3 pistes de départ</h2>
+
+<section class="props">
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-blocked"><div class="scr">
+      <div class="shield">
+        <span class="nimbus" data-s="130" data-mood="calm"></span>
+        <div class="t">Respire. Instagram peut attendre.</div>
+        <div class="s">C'est la 3e fois ce matin. Tu voulais faire quoi, vraiment ?</div>
+        <div class="grow"></div>
+        <div class="btn" style="width:100%">Fermer</div>
+        <div class="b mt16">Demander une pause</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>A</b>La seconde de recul</div>
+    <div class="insp">Inspiré de <em>one sec</em> (une pause avant d'ouvrir) et d'<em>Opal</em> (le compte du jour).</div>
+    <ul>
+      <li>Nimbus est calme, pas fâché : on aide, on ne gronde pas.</li>
+      <li>Le compte du jour rend l'habitude visible au moment où elle agit.</li>
+      <li>Les phrases tournent (cinq ou six), pour rester lues.</li>
+    </ul>
+    <div class="cost">Effort : faible. <span class="note-new">NOUVEAU</span> L'extension note chaque affichage dans le groupe d'apps pour le compte.</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-blocked"><div class="scr">
+      <div class="shield">
+        <span class="nimbus" data-s="130" data-mood="blocked"></span>
+        <div class="t">Instagram est chez Marie</div>
+        <div class="s">Elle peut t'accorder une pause. Ta demande lui arrive en un toucher.</div>
+        <div class="grow"></div>
+        <div class="btn" style="width:100%">Demander à Marie</div>
+        <div class="b mt16">Pas maintenant</div>
+      </div>
+    </div></div>
+    <div class="phone m-ink mini" style="--c1:#2a2a35;--c2:#101015"><div class="scr">
+      <div class="col center" style="align-items:center;margin-top:30px"><div class="num" style="font-size:86px;font-weight:300;line-height:1">9:41</div><div class="soft">dimanche 21 décembre</div></div>
+      <div class="pad mt24"><div class="card row" style="background:rgb(255 255 255 / .18);backdrop-filter:blur(10px)"><span class="logo" style="background:#2B2670;width:38px;height:38px;border-radius:9px;padding:2px"><span class="nimbus" data-s="32" data-mood="waiting"></span></span><div class="grow small"><div class="b">Immerseal</div>Touche ici pour envoyer ta demande à Marie.</div></div></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>B</b>La clé chez un proche</div>
+    <div class="insp">Inspiré des demandes d'achat du <em>Partage familial</em> d'Apple (« Demander à… ») et du ton de <em>Headspace</em>.</div>
+    <ul>
+      <li>On nomme le premier proche : le lien humain est la vraie force d'Immerseal.</li>
+      <li>L'action principale devient la demande ; « Pas maintenant » ferme.</li>
+      <li>Le bouton envoie une notification qui ouvre l'app sur la demande, déjà préparée.</li>
+    </ul>
+    <div class="cost">Effort : faible. Le prénom du premier proche est lu dans le groupe d'apps.</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-light"><div class="scr">
+      <div class="shield" style="color:var(--ink)">
+        <span class="nimbus" data-s="150" data-mood="waiting"></span>
+        <div class="t">Pas maintenant</div>
+        <div class="s" style="color:rgb(20 16 58 / .7)">Instagram est fermé jusqu'à ce qu'un proche dise oui.</div>
+        <div class="grow"></div>
+        <div class="btn" style="width:100%;background:var(--ink);color:#fff">Retour à l'accueil</div>
+        <div class="b mt16">Demander une pause</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>C</b>Le calme blanc</div>
+    <div class="insp">Inspiré de l'écran de limite de <em>Temps d'écran</em> d'Apple et de la sobriété de <em>Calm</em>.</div>
+    <ul>
+      <li>Un fond clair et nacré tranche avec les apps colorées : on sent la coupure.</li>
+      <li>Deux mots en titre, une ligne d'explication. Rien à lire de plus.</li>
+      <li>Le flou d'iOS laisse deviner l'app derrière, sans la montrer.</li>
+    </ul>
+    <div class="cost">Effort : très faible. Changer couleur, image et textes dans <code>ShieldConfiguration</code>.</div>
+  </div>
+</article>
+
+</section>
+<div class="reco"><strong>Ma recommandation : B</strong>, avec les phrases qui tournent de A. Nommer le proche rappelle l'engagement mieux qu'un Nimbus fâché, et le bouton mène enfin quelque part.</div>
+</main>
+</body>
+</html>

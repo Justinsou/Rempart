@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refonte mobile · Immerseal iPhone</title>
+<link rel="stylesheet" href="commun.css">
+<script src="composants.js"></script>
+<style>
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; margin-bottom: 36px; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .item { display: grid; gap: 6px; padding: 18px; border-radius: 20px; background: rgb(255 255 255 / 0.05); border: 1px solid var(--line); text-decoration: none; transition: background .2s, translate .2s; }
+  .item:hover { background: rgb(255 255 255 / 0.09); translate: 0 -2px; }
+  .item .n { font-family: var(--round); color: var(--faint); font-size: 13px; }
+  .item h2 { font-size: 20px; }
+  .item p { margin: 0; color: var(--soft); font-size: 14px; }
+  .item .pick { font-size: 13px; color: var(--ok); font-weight: 600; }
+  .rules { margin-top: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .rules > div { padding: 16px 18px; border-radius: 18px; background: rgb(255 255 255 / 0.04); border: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+  .rules b { color: #fff; display: block; margin-bottom: 4px; }
+  h3.sec { font-size: 15px; color: var(--faint); margin: 40px 0 12px; font-weight: 600; }
+  @media (max-width: 700px) { .hero { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="doc">
+<div class="hero">
+  <div class="col gap12">
+    <div class="small faint">Branche design/refonte-mobile · 21 décembre 2026</div>
+    <h1 style="font-size:44px;letter-spacing:-.03em">Immerseal iPhone : refonte des écrans</h1>
+    <p class="lede">Trois propositions pour chacune des 11 pages, et en tête de chaque page la version retenue de l'app mobile. Toutes gardent ce qui fait l'identité d'Immerseal : Nimbus et sa nacre, le fond qui change avec l'humeur, le grain, le gros bouton blanc et le « tu ». Chaque page dit d'où vient l'inspiration, ce qui change pour l'utilisateur et ce que ça coûte à coder.</p>
+  </div>
+  <span class="nimbus float-y" data-s="180" data-mood="calm"></span>
+</div>
+
+<h3 class="sec">ENTRER DANS L'APP</h3>
+<div class="list">
+  <a class="item" href="00-recherche-onboarding.html"><span class="n">00</span><h2>Recherche : onboarding et compte</h2><p>Duolingo, Opal, règles d'Apple, engagement avec un témoin</p><span class="pick">Le compte se demande à l'invitation du proche</span></a>
+  <a class="item" href="01-onboarding.html"><span class="n">01</span><h2>Onboarding</h2><p>La conversation · Le pacte en 4 temps · La liste à cocher</p><span class="pick">Retenu : B + question et préparation d'iOS de A, fin de C</span></a>
+  <a class="item" href="02-connexion.html"><span class="n">02</span><h2>Connexion et inscription</h2><p>Une seule porte · La feuille au bon moment · L'aperçu en direct</p><span class="pick">Retenu : A, ouverte en feuille comme B</span></a>
+</div>
+
+<h3 class="sec">LES QUATRE ONGLETS</h3>
+<div class="list">
+  <a class="item" href="03-accueil.html"><span class="n">03</span><h2>Accueil</h2><p>L'anneau · Les cartes du jour · Le journal</p><span class="pick">Retenu : A</span></a>
+  <a class="item" href="04-blocages.html"><span class="n">04</span><h2>Blocages</h2><p>L'écran d'accueil · Une liste par service · Le coffre</p><span class="pick">Retenu : B</span></a>
+  <a class="item" href="05-pauses.html"><span class="n">05</span><h2>Pauses</h2><p>Comme un message · Le cadran · Le suivi en direct</p><span class="pick">Retenu : B puis C, un proche par demande, raison écrite</span></a>
+  <a class="item" href="06-proches.html"><span class="n">06</span><h2>Proches</h2><p>Le cercle · Les cartes · Le relais</p><span class="pick">Retenu : A, le cercle animé</span></a>
+</div>
+
+<h3 class="sec">COMPTE, RÉGLAGES ET SOUTIEN</h3>
+<div class="list">
+  <a class="item" href="07-reglages.html"><span class="n">07</span><h2>Réglages</h2><p>Réglages d'iOS, en mieux · Le bilan de santé · Les tuiles</p><span class="pick">Retenu : A + carte de santé de B, icônes refaites</span></a>
+  <a class="item" href="08-profil.html"><span class="n">08</span><h2>Profil</h2><p>La fiche identifiant · Le parcours · La carte de membre</p><span class="pick">Retenu : A avec la carte de C</span></a>
+  <a class="item" href="09-contribution.html"><span class="n">09</span><h2>Contribution volontaire</h2><p>Le pot à pourboire · À la Signal · La transparence</p><span class="pick">Retenu : pot de A, pastille de B, carte mensuelle</span></a>
+</div>
+
+<h3 class="sec">AUTOUR DE L'APP</h3>
+<div class="list">
+  <a class="item" href="10-ecran-blocage.html"><span class="n">10</span><h2>Écran de blocage</h2><p>La seconde de recul · La clé chez un proche · Le calme blanc</p><span class="pick">Retenu : C, un seul bouton</span></a>
+  <a class="item" href="11-relier-mac.html"><span class="n">11</span><h2>Relier mon Mac</h2><p>Le viseur · Les deux appareils · Le moment « relié »</p><span class="pick">Retenu : B → A → C</span></a>
+</div>
+
+<div class="rules">
+  <div><b>Ce qui ne change pas</b>Ajouter est libre, retirer demande un proche. Trois proches au plus. Une demande va à un seul proche ; sans réponse, on en refait une à quelqu'un d'autre. Pause de 15 minutes au moins.</div>
+  <div><b>La contribution reste honnête</b>Rien n'est débloqué. « Une fois » et le plus petit montant choisis d'avance. Jamais sur l'écran de blocage, jamais pendant une demande, au plus une fois par mois sur l'accueil.</div>
+  <div><b>Pastille « NOUVEAU »</b>Marque une idée qui demande une donnée que l'app ne garde pas encore (historique des pauses, ouvertures évitées, appareils reliés).</div>
+  <div><b>Navigation proposée</b>L'engrenage devient un avatar qui ouvre le Profil ; les réglages vivent dedans. Le Profil B propose plutôt un 5e onglet « Moi ».</div>
+</div>
+</main>
+</body>
+</html>
