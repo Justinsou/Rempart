@@ -6,10 +6,19 @@ enum Tab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .dashboard: "Aujourd'hui"
+        case .dashboard: "Accueil"
         case .blocks: "Blocages"
         case .unlock: "Pauses"
         case .circle: "Proches"
+        }
+    }
+    /// Mêmes icônes que la barre d'onglets de l'iPhone.
+    var symbol: String {
+        switch self {
+        case .dashboard: "cloud.fill"
+        case .blocks: "lock.fill"
+        case .unlock: "hourglass"
+        case .circle: "person.2.fill"
         }
     }
 }
