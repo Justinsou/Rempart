@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocages · Immerseal iPhone</title>
+<link rel="stylesheet" href="commun.css">
+<script src="composants.js"></script>
+</head>
+<body>
+<main class="doc">
+<header>
+  <a class="crumb" href="index.html">← Toutes les pages</a>
+  <h1>04 · Blocages</h1>
+  <p class="lede">C'est la page où l'on revient le plus. Ajouter doit être instantané ; retirer doit être visiblement « fermé à clé », sans culpabiliser.</p>
+  <div class="today"><strong>Aujourd'hui :</strong> une phrase d'intro, une section Apps (liste d'iOS + bouton), une section Sites (champ de recherche, suggestions, liste avec « Verrouillé »).
+    <ul>
+      <li>Tout est dans une seule longue liste : les apps choisies et les sites se ressemblent.</li>
+      <li>La règle « ajouter libre, retirer avec un proche » n'est dite qu'en texte.</li>
+      <li>Le champ de site et les sites bloqués partagent la même section ; on confond résultats et liste.</li>
+    </ul>
+  </div>
+</header>
+<!-- retenu -->
+<section class="retenu"><h2>Piste B : une liste par service</h2><p>Validée : filtre Tout / Apps / Sites, une ligne par service, suggestions en pastilles, ajout dans une feuille. Le cadenas sur les icônes de la piste A reste une option.</p></section>
+<!-- /retenu -->
+<h2 class="old">Les 3 pistes de départ</h2>
+
+<section class="props">
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="plus" data-s="18"></i></span></div>
+      <div class="large">Blocages</div>
+      <div class="pad"><div class="field row" style="flex-direction:row;justify-content:flex-start;gap:10px;min-height:44px;border-radius:12px"><i data-ico="search" data-s="18" class="faint"></i><span class="faint">Ajouter un site ou une app</span></div></div>
+      <div class="pad mt16 xs b faint">APPS · 3</div>
+      <div class="pad mt8" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;text-align:center">
+        <div class="col gap4" style="align-items:center;position:relative"><span class="logo" style="width:60px;height:60px;border-radius:14px;font-size:24px;background:linear-gradient(45deg,#F9CE34,#EE2A7B,#6228D7)">I</span><span class="xs">Instagram</span><span style="position:absolute;top:-5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center"><i data-ico="lock" data-s="12"></i></span></div>
+        <div class="col gap4" style="align-items:center;position:relative"><span class="logo" style="width:60px;height:60px;border-radius:14px;font-size:24px;background:#000">T</span><span class="xs">TikTok</span><span style="position:absolute;top:-5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center"><i data-ico="lock" data-s="12"></i></span></div>
+        <div class="col gap4" style="align-items:center;position:relative"><span class="logo" style="width:60px;height:60px;border-radius:14px;font-size:24px;background:#FF0000">Y</span><span class="xs">YouTube</span><span style="position:absolute;top:-5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center"><i data-ico="lock" data-s="12"></i></span></div>
+        <div class="col gap4" style="align-items:center"><span style="width:60px;height:60px;border-radius:14px;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgb(255 255 255 / .4);border:0"><i data-ico="plus"></i></span><span class="xs faint">Ajouter</span></div>
+      </div>
+      <div class="pad mt24 xs b faint">SITES · 2</div>
+      <div class="pad mt8" style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;text-align:center">
+        <div class="col gap4" style="align-items:center;position:relative"><span class="logo" style="width:60px;height:60px;border-radius:14px;font-size:24px;background:#FF4500">r</span><span class="xs">reddit.com</span><span style="position:absolute;top:-5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center"><i data-ico="lock" data-s="12"></i></span></div>
+        <div class="col gap4" style="align-items:center;position:relative"><span class="logo" style="width:60px;height:60px;border-radius:14px;font-size:24px;background:#111">X</span><span class="xs">x.com</span><span style="position:absolute;top:-5px;right:4px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center"><i data-ico="lock" data-s="12"></i></span></div>
+      </div>
+      <div class="grow"></div>
+      <div class="pad" style="margin-bottom:12px"><div class="card row small" style="padding:12px 14px"><i data-ico="hand" data-s="18"></i><span class="soft">Maintiens une icône pour la retirer. Il faudra une pause.</span></div></div>
+      <div class="tabs" data-tabs="blocks"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>A</b>L'écran d'accueil</div>
+    <div class="insp">Inspiré de l'<em>écran d'accueil d'iOS</em> (grille, maintien pour modifier) et d'<em>Opal</em> (cadenas sur chaque icône).</div>
+    <ul>
+      <li>Une grille d'icônes : on reconnaît ses apps d'un coup d'œil, comme sur l'iPhone.</li>
+      <li>Le cadenas blanc sur chaque icône dit « fermé » sans texte.</li>
+      <li>Un seul champ pour ajouter apps et sites ; le + ouvre la liste d'iOS.</li>
+      <li>Retirer passe par un maintien, puis par une pause : pas de faux toucher.</li>
+    </ul>
+    <div class="cost">Effort : moyen. iOS affiche l'icône et le nom d'une app choisie avec <code>Label(token)</code> ; sa taille se règle, sa forme non.</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="gear" data-s="18"></i></span></div>
+      <div class="large">Blocages</div>
+      <div class="pad"><div class="seg"><span class="on">Tout · 5</span><span>Apps · 3</span><span>Sites · 2</span></div></div>
+      <div class="ghd" style="padding-left:20px">SOUVENT BLOQUÉS</div>
+      <div class="row gap8" style="padding:0 20px;overflow:hidden">
+        <span class="chip"><span class="logo" style="width:22px;height:22px;font-size:11px;background:#1877F2">f</span>Facebook<i data-ico="plus" data-s="16"></i></span>
+        <span class="chip"><span class="logo" style="width:22px;height:22px;font-size:11px;background:#E60023">P</span>Pinterest<i data-ico="plus" data-s="16"></i></span>
+        <span class="chip"><span class="logo" style="width:22px;height:22px;font-size:11px;background:#5865F2">D</span>Discord</span>
+      </div>
+      <div class="pad mt16">
+        <div class="group">
+          <div class="it"><span class="logo" style="background:linear-gradient(45deg,#F9CE34,#EE2A7B,#6228D7)">I</span><div class="grow"><div>Instagram</div><div class="small faint">App et site</div></div><span class="pill"><i data-ico="lock" data-s="13"></i>Fermé</span></div>
+          <div class="it"><span class="logo" style="background:#000">T</span><div class="grow"><div>TikTok</div><div class="small faint">App</div></div><span class="pill"><i data-ico="lock" data-s="13"></i>Fermé</span></div>
+          <div class="it"><span class="logo" style="background:#FF0000">Y</span><div class="grow"><div>YouTube</div><div class="small faint">App et site</div></div><span class="pill"><i data-ico="lock" data-s="13"></i>Fermé</span></div>
+          <div class="it"><span class="logo" style="background:#FF4500">r</span><div class="grow"><div>reddit.com</div><div class="small faint">Site</div></div><span class="pill"><i data-ico="lock" data-s="13"></i>Fermé</span></div>
+        </div>
+        <div class="gft">Touche « Fermé » pour savoir comment le retirer.</div>
+      </div>
+      <div class="grow"></div>
+      <div class="bottom" style="padding-bottom:12px"><div class="btn"><i data-ico="plus" data-s="20"></i>Ajouter un blocage</div></div>
+      <div class="tabs" data-tabs="blocks"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>B</b>Une liste par service</div>
+    <div class="insp">Inspiré de <em>Réglages d'iOS</em> (groupes), du filtre de <em>Spotify</em> (Bibliothèque) et des suggestions de <em>Apple Music</em>.</div>
+    <ul>
+      <li>Un service = une ligne : l'app et son site sont regroupés (« App et site »).</li>
+      <li>Un filtre Tout / Apps / Sites, avec les nombres.</li>
+      <li>Les suggestions sont une rangée de pastilles, séparée de la liste.</li>
+      <li>L'ajout est une feuille avec un seul champ et la liste d'iOS.</li>
+    </ul>
+    <div class="cost">Effort : faible à moyen. iOS ne dit pas quelle app est choisie : le regroupement app + site se fait pour les sites ajoutés depuis la suggestion d'une app, comme aujourd'hui.</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="gear" data-s="18"></i></span></div>
+      <div class="pad col gap4 mt8"><div class="big">Le coffre</div><div class="soft small">Ce qui est ici reste fermé. Tu peux toujours en ajouter.</div></div>
+      <div class="pad mt16" style="position:relative;height:330px">
+        <div class="card" style="position:absolute;left:36px;right:36px;top:0;height:120px;background:rgb(255 255 255 / .07)"></div>
+        <div class="card" style="position:absolute;left:28px;right:28px;top:14px;height:120px;background:rgb(255 255 255 / .1)"></div>
+        <div class="card" style="position:absolute;left:20px;right:20px;top:28px;padding:18px;background:linear-gradient(135deg,#3F37A6,#251F72);box-shadow:0 14px 30px rgb(0 0 0 / .35),inset 0 0 0 1px rgb(255 255 255 / .18)">
+          <div class="row between"><span class="logo" style="width:44px;height:44px;font-size:20px;background:linear-gradient(45deg,#F9CE34,#EE2A7B,#6228D7)">I</span><i data-ico="lock" data-s="20"></i></div>
+          <div class="b mt16" style="font-size:20px">Instagram</div>
+          <div class="small soft">Fermé depuis 12 jours · 31 ouvertures évitées</div>
+        </div>
+        <div class="col gap8" style="position:absolute;left:20px;right:20px;top:190px">
+          <div class="card row" style="padding:12px 14px"><span class="logo" style="background:#000">T</span><div class="grow">TikTok</div><span class="small faint">12 j</span></div>
+          <div class="card row" style="padding:12px 14px"><span class="logo" style="background:#FF0000">Y</span><div class="grow">YouTube</div><span class="small faint">12 j</span></div>
+          <div class="card row" style="padding:12px 14px"><span class="logo" style="background:#FF4500">r</span><div class="grow">reddit.com</div><span class="small faint">2 j</span></div>
+        </div>
+      </div>
+      <div class="grow"></div>
+      <div class="bottom" style="padding-bottom:12px"><div class="btn"><i data-ico="plus" data-s="20"></i>Mettre au coffre</div></div>
+      <div class="tabs" data-tabs="blocks"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>C</b>Le coffre</div>
+    <div class="insp">Inspiré d'<em>Apple Wallet</em> (cartes empilées) et des coffres d'<em>1Password</em>.</div>
+    <ul>
+      <li>Chaque blocage est une carte avec sa date : la durée devient une fierté.</li>
+      <li>Le verbe « mettre au coffre » rend l'engagement concret.</li>
+      <li>Toucher une carte ouvre son détail : depuis quand, comment la retirer.</li>
+    </ul>
+    <div class="cost">Effort : moyen à élevé. <span class="note-new">NOUVEAU</span> Date d'ajout par blocage (facile) ; ouvertures évitées (voir Accueil C).</div>
+  </div>
+</article>
+
+</section>
+<div class="reco"><strong>Ma recommandation : B</strong>, avec le cadenas sur les icônes de A. C'est la plus claire pour gérer une liste qui grandit, et elle règle la confusion entre résultats de recherche et sites bloqués.</div>
+</main>
+</body>
+</html>

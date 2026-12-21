@@ -34,23 +34,39 @@ struct SupportView: View {
     private var choices: some View {
         ScrollView {
             VStack(spacing: 14) {
-                NimbusView(mood: .calm, size: 130)
-                Text("Soutenir \(AppInfo.name)".tied).font(.title.bold())
-                Text("L'app est gratuite et complète. Si elle t'aide, tu peux contribuer à la garder en vie.".tied)
+                Text("Offre un nuage à Nimbus".tied).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text("L'app est gratuite et complète. Un don ne débloque rien : c'est juste un merci.".tied)
                     .opacity(0.9)
                 switch tips.phase {
                 case .loading: ProgressView("Chargement des montants…").padding(.top, 20)
                 case .unavailable: unavailable
                 case .ready:
+                    if everyMonth, let plan = tips.plan { current(plan) }
+                    else if everyMonth { monthly }
+                    else { clouds }
+                    HStack(spacing: 12) {
+                        SupportBadge()
+                        Text("Une pastille apparaîtra dans ton profil. Rien d'autre ne change.")
+                            .font(.subheadline).multilineTextAlignment(.leading).opacity(0.9)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.25)))
+                    .accessibilityElement(children: .combine)
                     // « Une fois » d'avance : on ne s'engage jamais chaque mois sans l'avoir choisi.
                     if !tips.monthly.isEmpty {
-                        Picker("Fréquence", selection: $everyMonth) {
-                            Text("Une fois").tag(false)
-                            Text("Chaque mois").tag(true)
+                        Toggle(isOn: $everyMonth) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Chaque mois").font(.headline)
+                                Text("Annulable en tout temps").font(.subheadline).opacity(0.85)
+                            }
                         }
-                        .pickerStyle(.segmented).disabled(tips.buying).padding(.top, 6)
+                        .tint(Color(hex: 0x7CF2C4))
+                        .padding(14)
+                        .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .disabled(tips.buying)
+                        .multilineTextAlignment(.leading)
                     }
-                    if !everyMonth { amounts(tips.products, $chosen) } else if let plan = tips.plan { current(plan) } else { monthly }
                 }
             }
             .multilineTextAlignment(.center)
@@ -58,6 +74,35 @@ struct SupportView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) { if everyMonth, tips.plan != nil { manageBar } else if let product { bar(product) } }
+    }
+
+    /// Trois nuages, du plus petit au plus grand. Le plus petit est choisi d'avance.
+    private var clouds: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(Array(tips.products.enumerated()), id: \.element.id) { i, p in
+                let on = p.id == product?.id
+                Button { chosen = p.id } label: {
+                    VStack(spacing: 6) {
+                        NimbusView(mood: [.calm, .pause, .waiting][min(i, 2)], size: [58, 70, 82][min(i, 2)])
+                            .accessibilityHidden(true)
+                        Text(p.displayName).font(.footnote.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+                        Text(p.displayPrice).font(.headline).monospacedDigit()
+                    }
+                    .foregroundStyle(on ? Color(hex: 0x14103A) : .white)
+                    .padding(.vertical, 12).padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(on ? .white : .white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .shadow(color: .black.opacity(on ? 0.3 : 0), radius: 10, y: 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .fading(Motion.press, value: on)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .disabled(tips.buying)
+        .padding(.top, 6)
     }
 
     private func amounts(_ list: [Product], _ choice: Binding<String?>, perMonth: Bool = false) -> some View {
@@ -68,6 +113,7 @@ struct SupportView: View {
                     HStack(spacing: 12) {
                         Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)
                             .contentTransition(Motion.reduced ? .identity : .symbolEffect(.replace))
+                            .accessibilityHidden(true)
                         Text(p.displayName).multilineTextAlignment(.leading)
                         Spacer()
                         Text(perMonth ? "\(p.displayPrice) / mois" : p.displayPrice).fontWeight(.semibold).monospacedDigit()
@@ -132,7 +178,7 @@ struct SupportView: View {
     private func bar(_ p: Product) -> some View {
         VStack(spacing: 8) {
             if let note = tips.note { Label(note, systemImage: "info.circle.fill").font(.subheadline) }
-            Button(tips.buying ? "Un instant…" : "Contribuer \(p.displayPrice)\(everyMonth ? " par mois" : "")") { Task { await tips.buy(p) } }
+            Button(tips.buying ? "Un instant…" : "Offrir \(p.displayPrice)\(everyMonth ? " par mois" : "")") { Task { await tips.buy(p) } }
                 .buttonStyle(BigButton()).disabled(tips.buying)
             Text(everyMonth
                  ? "\(p.displayPrice) par mois, plus taxes s'il y a lieu. Renouvelé chaque mois par Apple, jusqu'à ce que tu annules."
@@ -147,8 +193,9 @@ struct SupportView: View {
             Spacer()
             NimbusView(mood: .pause, size: 200)
             Text("Merci !").bigTitle()
-            Text("Ta contribution aide à garder \(AppInfo.name) gratuite pour tout le monde.")
+            Text("Ta pastille Soutien est dans ton profil.")
                 .multilineTextAlignment(.center).opacity(0.9)
+            SupportBadge().scaleEffect(1.15).padding(.top, 4)
             Spacer()
             Button("Terminé") { dismiss() }.buttonStyle(BigButton()).padding(.bottom, 12)
         }
@@ -165,23 +212,33 @@ enum AppLinks {
     static let privacy: URL? = nil
 }
 
-/// Discrète, sur l'accueil seulement, quand tout va bien, après un jour.
+/// Sur l'accueil, au plus une fois par mois, quand tout est calme. Le X la range pour un mois.
 struct SupportCard: View {
     @ObservedObject private var support = SupportState.shared
     let open: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("\(AppInfo.name) t'aide ?").font(.headline)
-            Text("Tu peux soutenir l'app, si tu en as envie.").font(.subheadline).opacity(0.9)
-            HStack {
-                Button("Soutenir l'app", action: open).fontWeight(.semibold)
-                Spacer()
-                Button("Plus tard") { Motion.run { support.remindLater() } }.opacity(0.9)
+        HStack(alignment: .top, spacing: 12) {
+            NimbusView(mood: .calm, size: 46).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Un petit don pour Nimbus ?").font(.headline)
+                Text("\(AppInfo.name) est gratuite. Si elle t'aide, tu peux faire un don.").font(.subheadline).opacity(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Donner", action: open).fontWeight(.semibold).underline().frame(minHeight: 44)
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { Motion.run { support.remindLater() } } label: {
+                Image(systemName: "xmark").font(.subheadline.weight(.semibold)).frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Fermer")
+            .accessibilityHint("Range cette carte pour un mois.")
         }
-        .padding(16)
-        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(.leading, 12).padding(.top, 8)
+        .background(LinearGradient(colors: [Color(hex: 0xFF8FB8).opacity(0.22), .white.opacity(0.08)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .multilineTextAlignment(.leading)
+        .accessibilityElement(children: .contain)
     }
 }

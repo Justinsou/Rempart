@@ -3,13 +3,13 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     { "displayPrice" : "2.99", "familyShareable" : false, "internalID" : "6A000001",
-      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Petit coup de pouce", "locale" : "fr_CA" } ],
+      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Petit nuage", "locale" : "fr_CA" } ],
       "productID" : "com.rempart.app.contribution.petite", "referenceName" : "Contribution petite", "type" : "Consumable" },
     { "displayPrice" : "5.99", "familyShareable" : false, "internalID" : "6A000002",
-      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Coup de pouce", "locale" : "fr_CA" } ],
+      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Nuage", "locale" : "fr_CA" } ],
       "productID" : "com.rempart.app.contribution.moyenne", "referenceName" : "Contribution moyenne", "type" : "Consumable" },
     { "displayPrice" : "12.99", "familyShareable" : false, "internalID" : "6A000003",
-      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Grand coup de pouce", "locale" : "fr_CA" } ],
+      "localizations" : [ { "description" : "Une contribution unique pour soutenir l'app.", "displayName" : "Grand ciel", "locale" : "fr_CA" } ],
       "productID" : "com.rempart.app.contribution.grande", "referenceName" : "Contribution grande", "type" : "Consumable" }
   ],
   "settings" : { "_locale" : "fr_CA", "_storefront" : "CAN" },

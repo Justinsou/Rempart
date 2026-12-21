@@ -5,26 +5,27 @@ import UIKit
 /// L'écran qui s'affiche à la place d'une app ou d'un site bloqué.
 final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     override func configuration(shielding application: Application) -> ShieldConfiguration {
-        screen(application.localizedDisplayName)
+        screen(application.localizedDisplayName, site: false)
     }
     override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
-        screen(application.localizedDisplayName)
+        screen(application.localizedDisplayName, site: false)
     }
-    override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration { screen(webDomain.domain) }
+    override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration { screen(webDomain.domain, site: true) }
     override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
-        screen(webDomain.domain)
+        screen(webDomain.domain, site: true)
     }
 
-    private func screen(_ name: String?) -> ShieldConfiguration {
-        ShieldConfiguration(
-            backgroundBlurStyle: .systemThickMaterialDark,
-            backgroundColor: UIColor(cgColor: NimbusArt.color(0x6E1F45)),
-            icon: NimbusArt.portrait(.blocked, pixels: 300),
-            title: .init(text: "\(name ?? "Cette app") attend un proche", color: .white),
-            subtitle: .init(text: "Tu as choisi de la bloquer. Un proche peut t'accorder une pause.",
-                            color: UIColor.white.withAlphaComponent(0.85)),
-            primaryButtonLabel: .init(text: "Fermer", color: UIColor(cgColor: NimbusArt.ink)),
-            primaryButtonBackgroundColor: .white,
-            secondaryButtonLabel: .init(text: "Demander une pause", color: .white))
+    /// Le calme blanc : fond clair, Nimbus tranquille, deux mots, un seul bouton pour partir.
+    /// Pas de bouton de pause ici : pour en demander une, on ouvre Immerseal soi-même.
+    private func screen(_ name: String?, site: Bool) -> ShieldConfiguration {
+        let ink = UIColor(cgColor: NimbusArt.ink)
+        return ShieldConfiguration(
+            backgroundBlurStyle: .systemUltraThinMaterialLight,
+            backgroundColor: UIColor(red: 0.97, green: 0.96, blue: 1, alpha: 1),
+            icon: NimbusArt.portrait(.calm, pixels: 300),
+            title: .init(text: "Pas maintenant", color: ink),
+            subtitle: .init(text: "\(name ?? (site ? "Ce site" : "Cette app")) est fermé pour l'instant.", color: ink.withAlphaComponent(0.75)),
+            primaryButtonLabel: .init(text: site ? "Quitter le site" : name.map { "Quitter \($0)" } ?? "Quitter l'app", color: .white),
+            primaryButtonBackgroundColor: ink)
     }
 }

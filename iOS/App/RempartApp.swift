@@ -41,16 +41,14 @@ private struct RootView: View {
         ZStack {
             if store.data.onboarded { MainView().accessibilityHidden(welcoming) }
             // Sans zIndex, l'app qui arrive se place au-dessus de l'accueil et le fondu ne se voit pas.
-            if welcoming { OnboardingView().allowsHitTesting(!store.data.onboarded).transition(.opacity).zIndex(1) }
-        }
-        .onAppear { welcomed = store.data.onboarded }
-        .onChange(of: store.data.onboarded) { _, done in
-            guard done else { welcomed = false; return }
-            Task {
-                try? await Task.sleep(for: .milliseconds(60))
-                withAnimation(Motion.reduced ? .easeOut(duration: 0.12) : Motion.scene) { welcomed = true }
+            // L'accueil reste affiché après l'activation, le temps de l'écran « C'est fermé ».
+            if welcoming {
+                OnboardingView { withAnimation(Motion.reduced ? .easeOut(duration: 0.12) : Motion.scene) { welcomed = true } }
+                    .transition(.opacity).zIndex(1)
             }
         }
+        .onAppear { welcomed = store.data.onboarded }
+        .onChange(of: store.data.onboarded) { _, done in if !done { welcomed = false } }
     }
 }
 
@@ -64,6 +62,17 @@ struct MainView: View {
             BlocksView().tabItem { Label("Blocages", systemImage: "lock.fill") }.tag(AppStore.Tab.blocks)
             PauseView().tabItem { Label("Pauses", systemImage: "hourglass") }.tag(AppStore.Tab.pause)
             CircleView().tabItem { Label("Proches", systemImage: "person.2.fill") }.tag(AppStore.Tab.circle)
+        }
+        // VoiceOver annonce aussi le changement : la couleur et Nimbus ne se voient pas.
+        .onChange(of: mood) { _, new in
+            let text: String? = switch new {
+            case .pause: "Pause accordée."
+            case .waiting: "Demande envoyée."
+            case .calm: "Le blocage est en place."
+            case .broken: "Le blocage est inactif."
+            default: nil
+            }
+            if let text { AccessibilityNotification.Announcement(text).post() }
         }
         // On sent la situation changer, même sans regarder : demande partie, pause accordée, blocage remis.
         .sensoryFeedback(trigger: mood) { _, new in

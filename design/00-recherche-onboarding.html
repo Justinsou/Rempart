@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche : onboarding et compte · Immerseal iPhone</title>
+<link rel="stylesheet" href="commun.css">
+<script src="composants.js"></script>
+<style>
+  .doc { max-width: 900px; }
+  .doc h2 { font-size: 24px; margin: 40px 0 12px; }
+  .doc h3 { font-size: 17px; margin: 24px 0 8px; }
+  .doc p, .doc li { color: var(--soft); font-size: 16px; line-height: 1.6; }
+  .doc li { margin: 4px 0; }
+  .doc strong { color: #fff; }
+  .src { font-size: 13px; color: var(--faint); }
+  .src a { color: var(--soft); }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 8px 0; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--soft); }
+  th { color: #fff; font-weight: 600; }
+  .verdict { padding: 20px 22px; border-radius: 20px; background: linear-gradient(135deg, rgb(124 242 196 / .12), rgb(111 195 255 / .1)); border: 1px solid rgb(124 242 196 / .35); }
+  .verdict p { margin: 6px 0; }
+  ol.flow-list { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 8px; }
+  ol.flow-list li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / .05); margin: 0; }
+  ol.flow-list li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pearl); color: var(--ink); font-weight: 700; font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="doc">
+<header>
+  <a class="crumb" href="index.html">← Toutes les pages</a>
+  <h1>Recherche : l'onboarding qui marche, et quand demander le compte</h1>
+  <p class="lede">Ce qui ressort des onboardings les plus étudiés (Duolingo, Opal, Headspace), des règles d'Apple et de la recherche sur l'engagement, puis ce que ça veut dire pour Immerseal. La version dessinée est sur la page <a href="01-onboarding.html">01 · Onboarding</a>.</p>
+</header>
+
+<div class="verdict">
+  <p><strong>En une phrase :</strong> on demande le compte au moment où on invite le premier proche, pas avant. Le blocage marche sans compte ; le proche, non.</p>
+  <p><strong>Seule exception :</strong> « J'ai déjà un compte » dès le premier écran, pour qui installe Immerseal sur un nouvel iPhone et veut retrouver ses proches.</p>
+</div>
+
+<h2>1. Ce que dit la recherche</h2>
+
+<h3>Repousser l'inscription fait gagner des gens</h3>
+<ul>
+  <li><strong>Duolingo</strong> fait faire une première leçon avant de demander le compte. Plusieurs analyses rapportent environ <strong>+20 % d'utilisateurs actifs par jour</strong> après avoir déplacé l'inscription après la première leçon. Le chiffre vient d'analyses externes, pas de Duolingo.</li>
+  <li>Les guides sur l'activation s'entendent sur le sens de l'effet : demander un courriel ou une connexion avant la première valeur fait perdre <strong>20 à 40 %</strong> des gens selon une source, et l'inscription différée ferait gagner de 15 à 50 % selon les autres. Les chiffres varient beaucoup : à prendre comme une tendance.</li>
+  <li>Exception reconnue : quand l'app ne sert à rien sans compte. Pour Immerseal, c'est vrai <em>seulement</em> pour les proches.</li>
+</ul>
+<p class="src">Sources : <a href="https://relaunch.ai/blog/duolingo-onboarding-teardown-7-b-tests-behind-their-9-conver.html">Relaunch, analyse de Duolingo</a> · <a href="https://goodux.appcues.com/blog/duolingo-user-onboarding">Appcues, Duolingo</a> · <a href="https://studioscale.co/blog/mobile-app-onboarding-drop-off">StudioScale</a> · <a href="https://www.appdna.ai/blog/mobile-app-onboarding-guide-2026">AppDNA</a> · <a href="https://morphicagency.com.au/blogs/mobile-app-onboarding-patterns">Morphic</a></p>
+
+<h3>Apple : pas de connexion pour ce qui n'en a pas besoin</h3>
+<ul>
+  <li>La règle 5.1.1 (v) de l'App Store : si une fonction ne dépend pas d'un compte, l'app doit la laisser utiliser sans connexion. Des apps sont refusées pour avoir exigé un compte trop tôt.</li>
+  <li>Bloquer des apps ne dépend pas d'un compte. Inviter un proche et recevoir sa réponse, oui. Exiger le compte avant le blocage risque donc un refus.</li>
+  <li>Une app qui crée des comptes doit permettre de le supprimer dans l'app (déjà fait).</li>
+  <li>Si Google sert à se connecter, il faut aussi une option équivalente qui protège le courriel : « Continuer avec Apple » est déjà là.</li>
+</ul>
+<p class="src">Sources : <a href="https://developer.apple.com/app-store/review/guidelines/">App Review Guidelines, 5.1.1 et 4.8</a> · <a href="https://developer.apple.com/forums/thread/724336">forum Apple, 5.1.1 (v)</a> · <a href="https://developer.apple.com/kr/help/app-review/guideline-reference/5-1-1-account-deletion">suppression de compte</a></p>
+
+<h3>Préparer la fenêtre d'iOS avant qu'elle apparaisse</h3>
+<ul>
+  <li>Un écran qui explique la permission avant la fenêtre d'iOS augmente l'acceptation, d'environ <strong>15 à 20 points</strong> selon les guides, et de 45 % à 93 % dans un cas publié (localisation). Ce sont des cas d'entreprises, pas des études contrôlées.</li>
+  <li><strong>Opal</strong> fait exactement ça pour Temps d'écran : un écran à lui, avec des flèches qui montrent où toucher, puis la fenêtre d'Apple.</li>
+  <li>Apple demande que cet écran <strong>explique</strong> et ne pousse pas : pas de faux bouton, pas de pression.</li>
+  <li>Un refus de Temps d'écran est grave pour Immerseal : sans lui, rien ne bloque. C'est l'étape à soigner le plus.</li>
+</ul>
+<p class="src">Sources : <a href="https://www.incognia.com/hubfs/US/Resources-PDFs/eBooks/White%20paper%20-%20%20UX%20Implementation%20Guide%20-%20How%20to%20Request%20Location%20Permissions%20from%20Mobile%20Users.pdf?hsLang=en">Incognia</a> · <a href="https://www.adjust.com/blog/opt-in-design-for-apple-app-tracking-transparency-att-ios14/">Adjust</a> · <a href="https://www.botsi.com/resources/flows/apps/opal">Botsi, Opal</a> · <a href="https://screensdesign.com/articles/opal-onboarding-paywall-analysis/">ScreensDesign, Opal</a></p>
+
+<h3>Peu de questions, et qu'on les lise</h3>
+<ul>
+  <li>Opal a refait tout son questionnaire en conversation : ça oblige à lire au lieu de toucher sans lire. L'auteur qui l'analyse fixe la limite à <strong>5 à 10 questions</strong> ; au-delà, ça fatigue.</li>
+  <li>Opal est très long (plus de 20 écrans, avec compte dès l'écran 4 et un abonnement). Immerseal n'a pas d'abonnement à vendre : il peut être bien plus court.</li>
+  <li>Le moment fort d'Opal est un chiffre personnel (le temps passé sur le téléphone). Immerseal n'a pas ce chiffre sans extension de rapport ; son moment fort est le <strong>premier blocage qui s'active</strong>.</li>
+</ul>
+<p class="src">Sources : <a href="https://www.retention.blog/p/chat-based-onboarding">Retention.Blog, onboarding en conversation</a> · <a href="https://www.botsi.com/resources/flows/apps/opal">Botsi</a></p>
+
+<h3>Un témoin rend l'engagement plus solide</h3>
+<ul>
+  <li>Sur stickK, plateforme d'engagements, les engagements avec un <strong>arbitre</strong> (une personne qui vérifie) réussissent bien plus souvent : la plateforme rapporte environ 29 % de réussite sans arbitre ni mise, et jusqu'à 80 % avec. Une étude de ses données confirme que l'arbitre compte beaucoup, avec la réserve que ces gens choisissent eux-mêmes d'en avoir un.</li>
+  <li>C'est exactement le rôle du proche dans Immerseal. L'onboarding doit le présenter comme la pièce centrale, pas comme une formalité.</li>
+</ul>
+<p class="src">Sources : <a href="https://ojs.aaai.org/index.php/ICWSM/article/download/31440/33600">ICWSM, données de stickK</a> · <a href="https://www.project-syndicate.org/commentary/sticking-to-it-2011-01">Project Syndicate</a> · <a href="https://courses.edx.org/c4x/HarvardX/BUS5.1x/asset/8-page.html">HarvardX</a></p>
+
+<h2>2. Comparaison rapide</h2>
+<table>
+  <tr><th></th><th>Duolingo</th><th>Opal</th><th>Immerseal aujourd'hui</th><th>Immerseal proposé</th></tr>
+  <tr><td>Compte</td><td>Après la 1re leçon</td><td>Écran 4, avant tout</td><td>Étape 4 sur 5, avant le proche</td><td>Au moment d'inviter le proche</td></tr>
+  <tr><td>Permission</td><td>—</td><td>Écran préparé, flèches</td><td>Fenêtre d'iOS sans préparation</td><td>Écran préparé, bon bouton montré</td></tr>
+  <tr><td>Questions</td><td>3 ou 4</td><td>Plus de 10</td><td>Aucune</td><td>Une seule (ce qui prend ton temps)</td></tr>
+  <tr><td>Moment fort</td><td>Leçon réussie</td><td>Chiffre de temps perdu</td><td>Aucun</td><td>« C'est fermé. » + engagement</td></tr>
+  <tr><td>Longueur</td><td>Court</td><td>20 écrans et plus</td><td>5 étapes</td><td>7 écrans, environ 2 minutes</td></tr>
+</table>
+
+<h2>3. Notre onboarding</h2>
+<ol class="flow-list">
+  <li><div><strong>La règle en trois phrases.</strong> Tu choisis. Un proche décide. Ça se referme seul. Lien « J'ai déjà un compte » pour un nouvel iPhone.</div></li>
+  <li><div><strong>Une question de Nimbus.</strong> Qu'est-ce qui te prend le plus de temps ? Les réponses préparent les suggestions de sites.</div></li>
+  <li><div><strong>Préparer Temps d'écran.</strong> Ce qu'iOS va demander, quel bouton toucher, ce qu'on ne voit pas. Puis la fenêtre d'Apple.</div></li>
+  <li><div><strong>Qu'est-ce qu'on ferme ?</strong> Apps et sites sur un écran, déjà suggérés. Rien n'est encore verrouillé.</div></li>
+  <li><div><strong>Ton proche.</strong> Son prénom et le message exact qu'il recevra. « Inviter Marie » ouvre la feuille de compte (Apple d'abord), puis le partage.</div></li>
+  <li><div><strong>Ta promesse.</strong> Le résumé, et « Maintiens pour t'engager ». C'est là que le blocage se verrouille.</div></li>
+  <li><div><strong>C'est fermé.</strong> Nimbus content, l'anneau se ferme. Direction l'accueil.</div></li>
+</ol>
+
+<h2>4. Quand demander le compte, cas par cas</h2>
+<table>
+  <tr><th>Situation</th><th>Ce qu'on montre</th></tr>
+  <tr><td>Nouvelle personne, premier lancement</td><td>Rien avant l'étape 5. La feuille s'ouvre en touchant « Inviter Marie ».</td></tr>
+  <tr><td>Quelqu'un qui a déjà un compte (nouvel iPhone)</td><td>« J'ai déjà un compte » sur le premier écran : connexion, puis on saute aux blocages ; les proches reviennent seuls.</td></tr>
+  <tr><td>Proche ajouté plus tard (onglet Proches)</td><td>La même feuille, si la personne n'a pas encore de compte.</td></tr>
+  <tr><td>Relier un Mac</td><td>Demande le compte s'il n'existe pas, puis le scan.</td></tr>
+  <tr><td>Bloquer, ajouter un site, réglages</td><td>Jamais de compte.</td></tr>
+</table>
+
+<div class="warnbox mt24"><b>À décider :</b> aujourd'hui, l'onboarding exige un proche avant d'activer le blocage. Je garde cette règle : sans proche, personne ne pourrait jamais accorder de pause. Si tu veux un bouton « Plus tard », il faudrait un blocage non verrouillé tant qu'aucun proche n'a accepté.</div>
+</main>
+</body>
+</html>

@@ -2,7 +2,7 @@ import Foundation
 
 // Les règles du blocage, sans aucune dépendance à Apple : testées dans Tests/RulesTests.swift.
 
-/// Un proche qui peut accorder une pause. L'ordre de la liste est l'ordre des demandes.
+/// Un proche qui peut accorder une pause.
 struct Contact: Codable, Identifiable, Hashable {
     var id = UUID()
     var name: String
@@ -44,25 +44,24 @@ struct PauseRequest: Codable, Identifiable, Hashable {
     var minutes: Int
     var message: String
     var created: Date
-    /// Ordre figé au moment de l'envoi.
+    /// Un seul proche. Une liste pour rester lisible par le serveur et les anciennes données.
     var contacts: [Contact]
     var status: Status = .pending
 
-    /// Sans réponse, la demande passe au proche suivant.
-    static let turn: TimeInterval = 600
+    /// Sans réponse, la demande expire. On peut alors la refaire à quelqu'un d'autre.
     static let lifetime: TimeInterval = 1800
+    /// Le serveur refuse une raison plus longue.
+    static let maxReason = 500
 
-    func currentContact(_ now: Date) -> Contact? {
-        guard status == .pending, !contacts.isEmpty else { return nil }
-        let turn = Int(max(0, now.timeIntervalSince(created)) / Self.turn)
-        return contacts[min(turn, contacts.count - 1)]
-    }
-    func isExpired(_ now: Date) -> Bool { now.timeIntervalSince(created) >= Self.lifetime }
+    /// Le proche qui reçoit la demande.
+    var contact: Contact? { contacts.first }
+    var expires: Date { created.addingTimeInterval(Self.lifetime) }
+    func isExpired(_ now: Date) -> Bool { now >= expires }
 }
 
 enum RuleError: LocalizedError, Equatable {
     case tooManyContacts, duplicateContact, missingInfo, lastContact, alreadyLeaving
-    case noUsableContact(Date?), notJoined, alreadyPending, alreadyPaused, locked, tooShort
+    case noUsableContact(Date?), notJoined, alreadyPending, alreadyPaused, locked, tooShort, missingReason, sameContact
 
     var errorDescription: String? {
         switch self {
@@ -79,6 +78,8 @@ enum RuleError: LocalizedError, Equatable {
         case .alreadyPaused: "Une pause est déjà en cours."
         case .locked: "Pour le retirer, demande d'abord une pause à un proche."
         case .tooShort: "Une pause dure au moins 15 minutes."
+        case .missingReason: "Écris pourquoi tu as besoin de cette pause : ton proche le lira."
+        case .sameContact: "Ta demande est déjà chez ce proche."
         }
     }
 }
@@ -89,10 +90,15 @@ struct AppData: Codable, Equatable {
     static let minimumPause = 15
 
     var onboarded = false
+    /// Le jour où le blocage a été activé. Absent dans les anciennes données.
+    var since: Date?
     var contacts: [Contact] = []
     var sites: [String] = []
     var pause: Pause?
     var request: PauseRequest?
+    /// Demandes terminées, la plus récente d'abord. Absent dans les anciennes données.
+    var history: [PauseRequest]?
+    static let historyLimit = 20
 
     func isPaused(_ now: Date) -> Bool { pause.map { $0.start <= now && now < $0.end } ?? false }
     /// Alléger le blocage : seulement pendant la configuration ou une pause accordée.
@@ -145,17 +151,48 @@ struct AppData: Codable, Equatable {
 
     // MARK: Pauses
 
-    mutating func ask(minutes: Int, message: String, now: Date) throws {
+    /// Une demande va à un seul proche. Sans réponse, on en refait une à quelqu'un d'autre.
+    mutating func ask(minutes: Int, message: String, to id: UUID, now: Date) throws {
         refresh(now)
         guard minutes >= Self.minimumPause else { throw RuleError.tooShort }
+        let reason = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !reason.isEmpty else { throw RuleError.missingReason }
         guard !isPaused(now) else { throw RuleError.alreadyPaused }
         guard request?.status != .pending else { throw RuleError.alreadyPending }
-        let usable = contacts.filter { $0.isUsable(now) }
-        guard !usable.isEmpty else {
-            guard contacts.contains(where: \.joined) else { throw contacts.isEmpty ? RuleError.noUsableContact(nil) : RuleError.notJoined }
-            throw RuleError.noUsableContact(contacts.filter(\.joined).map(\.usableAt).min())
-        }
-        request = PauseRequest(minutes: minutes, message: message, created: now, contacts: usable)
+        guard let c = contacts.first(where: { $0.id == id }) else { throw RuleError.noUsableContact(nil) }
+        guard c.joined else { throw RuleError.notJoined }
+        guard c.isUsable(now) else { throw RuleError.noUsableContact(c.usableAt) }
+        archive()
+        request = PauseRequest(minutes: minutes, message: String(reason.prefix(PauseRequest.maxReason)), created: now, contacts: [c])
+    }
+
+    /// La même demande, à un autre proche (ou au même, une fois la première terminée).
+    /// Une demande encore en attente est annulée d'abord : un seul proche à la fois.
+    mutating func askAgain(to id: UUID, now: Date) throws {
+        refresh(now)
+        guard let r = request else { throw RuleError.noUsableContact(nil) }
+        if r.status == .pending, r.contact?.id == id { throw RuleError.sameContact }
+        var next = self
+        next.cancelRequest()
+        try next.ask(minutes: r.minutes, message: r.message, to: id, now: now)
+        self = next
+    }
+
+    /// Les demandes faites à ce proche, la plus récente d'abord.
+    func requests(to id: UUID) -> [PauseRequest] {
+        ([request].compactMap { $0 } + (history ?? [])).filter { $0.contact?.id == id }
+    }
+
+    /// Efface une demande terminée. Une demande en attente s'annule d'abord.
+    mutating func deleteRequest(_ id: UUID) {
+        if request?.id == id, request?.status != .pending { request = nil }
+        history?.removeAll { $0.id == id }
+    }
+
+    private mutating func archive() {
+        guard let r = request, r.status != .pending else { return }
+        history = Array(([r] + (history ?? [])).prefix(Self.historyLimit))
+        request = nil
     }
 
     /// Renvoie la pause à ouvrir, ou nil si la réponse est non ou arrive trop tard.
@@ -182,6 +219,8 @@ struct AppData: Codable, Equatable {
     mutating func refresh(_ now: Date) -> [Contact] {
         let gone = contacts.filter { ($0.leaving ?? .distantFuture) <= now }
         contacts.removeAll { gone.contains($0) }
+        let goneIDs = Set(gone.map(\.id))
+        history?.removeAll { $0.contact.map { goneIDs.contains($0.id) } ?? false }
         if let r = request, r.status == .pending, r.isExpired(now) { request?.status = .expired }
         if let p = pause, now >= p.end { pause = nil }
         return gone

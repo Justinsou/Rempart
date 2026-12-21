@@ -1,9 +1,27 @@
 import SwiftUI
 
-/// Créer un compte ou se connecter. Le compte relie tes proches et tes demandes de pause.
-struct AccountSections: View {
+/// La porte unique : Apple, Google ou courriel. Elle s'ouvre seulement quand un compte sert à quelque chose.
+struct AccountSheet: View {
+    enum Reason: Equatable {
+        case invite(String), linkMac, existing
+
+        var title: String {
+            switch self {
+            case .invite(let name): name.isEmpty ? "Un compte pour inviter ton proche" : "Un compte pour inviter \(name)"
+            case .linkMac: "Un compte pour relier ton Mac"
+            case .existing: "Retrouve ton compte"
+            }
+        }
+        var contact: String {
+            if case .invite(let name) = self, !name.isEmpty { return name }
+            return "Tes proches"
+        }
+    }
+
+    let reason: Reason
     @EnvironmentObject var store: AppStore
-    @State private var existing = false
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = Step.door
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
@@ -11,139 +29,190 @@ struct AccountSections: View {
     @State private var problem: String?
     @State private var notice: String?
     @FocusState private var focus: Field?
+
+    private enum Step { case door, email, password, create, name }
     private enum Field { case name, email, password }
 
     var body: some View {
-        if let session = store.session, session.name.isEmpty {
-            Section {
-                field("Prénom", text: $name, as: .name).textContentType(.givenName).onSubmit(saveName)
-                if let problem { Label(problem, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium)).foregroundStyle(Color(hex: 0xFFC9C9)) }
-                Button(working ? "Un instant…" : "Enregistrer", action: saveName).disabled(working || name.isEmpty)
-            } header: { Text("Ton prénom").note() } footer: {
-                Text("Tes proches le verront dans tes invitations et tes demandes.").note()
-            }.rowGlass()
-        } else if let session = store.session {
-            Section {
-                LabeledContent("Prénom") { Text(session.name).note() }
-                LabeledContent("Courriel") { Text(session.email).note() }
-            } header: { Text("Ton compte").note() } footer: {
-                Text("Tes proches voient ton prénom dans tes demandes.").note()
-            }.rowGlass()
-        } else {
-            Section {
-                VStack(spacing: 12) {
-                    AppleButton { message in Motion.run { problem = message } }
-                    GoogleButton { message in Motion.run { problem = message } }
-                }
-                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-            } header: {
-                Text(existing ? "Connecte-toi" : "Crée ton compte").font(.title3.bold()).foregroundStyle(.white).textCase(nil)
-            } footer: {
-                Text("ou avec ton courriel").note().frame(maxWidth: .infinity).padding(.top, 8)
-            }
-            .rowGlass()
-            Section {
-                if !existing {
-                    field("Prénom", text: $name, as: .name).textContentType(.givenName)
-                }
-                field("Courriel", text: $email, as: .email)
-                    .textContentType(.username).keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                SecureField("Mot de passe", text: $password, prompt: Text(existing ? "Mot de passe" : "Mot de passe (8 caractères ou plus)").foregroundStyle(.white.opacity(0.7)))
-                    .textContentType(existing ? .password : .newPassword)
-                    .focused($focus, equals: .password).submitLabel(.go).onSubmit(go)
-                if let problem {
-                    Label(problem, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color(hex: 0xFFC9C9))
-                }
-                if let notice { Label(notice, systemImage: "envelope.fill").font(.subheadline) }
-                Button(action: go) {
-                    Text(working ? "Un instant…" : existing ? "Me connecter" : "Créer mon compte").bold().frame(maxWidth: .infinity)
-                }
-                .disabled(working || email.isEmpty || password.isEmpty || (!existing && name.isEmpty))
-                if existing { Button("Mot de passe oublié ?", action: reset).font(.subheadline).frame(maxWidth: .infinity).disabled(working || email.isEmpty) }
-            } footer: {
-                VStack(spacing: 6) {
-                    Button(existing ? "Pas encore de compte ? **Créer un compte**" : "Déjà un compte ? **Me connecter**") {
-                        Motion.run { existing.toggle(); problem = nil; notice = nil }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch step {
+                    case .door: door
+                    case .email: emailStep
+                    case .password: passwordStep
+                    case .create: createStep
+                    case .name: nameStep
                     }
-                    .buttonStyle(.plain).foregroundStyle(.white).frame(minHeight: 44)
-                    if !existing { Text("Tes proches verront ton prénom dans tes demandes.").note() }
+                    if let problem {
+                        Label(problem, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium))
+                            .foregroundStyle(Color(hex: 0xFFC9C9))
+                            .transition(Motion.rise)
+                    }
+                    if let notice { Label(notice, systemImage: "envelope.fill").font(.subheadline) }
                 }
-                .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
+                .padding(.horizontal, 24).padding(.vertical, 12)
+                .id(step).transition(.asymmetric(insertion: Motion.rise, removal: .opacity))
             }
-            .rowGlass()
+            .scrollBounceBehavior(.basedOnSize)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if step == .door || step == .name { Button("Annuler") { dismiss() } }
+                    else { Button("Retour", systemImage: "chevron.left") { go(step == .email ? .door : .email) } }
+                }
+            }
+            .sheetBackground()
         }
+        .interactiveDismissDisabled(working)
+        .onChange(of: store.session) { _, s in
+            guard let s else { return }
+            if s.name.isEmpty { go(.name) } else { dismiss() }
+        }
+    }
+
+    // MARK: Étapes
+
+    private var door: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            NimbusView(mood: .calm, size: 90).frame(maxWidth: .infinity)
+            title(reason.title)
+            Text(reason == .existing ? "Connecte-toi pour retrouver tes proches sur ce nouvel iPhone."
+                 : "Il relie tes demandes aux réponses de tes proches. Rien d'autre.").note()
+            VStack(alignment: .leading, spacing: 10) {
+                promise("lock.iphone", "Tes blocages restent sur ton iPhone")
+                promise("eye.slash", "\(reason.contact) \(reason.contact == "Tes proches" ? "voient" : "voit") ton prénom, jamais ton courriel")
+                promise("trash", "Tu peux tout supprimer dans ton profil")
+            }
+            .padding(.vertical, 4)
+            VStack(spacing: 10) {
+                AppleButton { message in Motion.run { problem = message } }
+                GoogleButton { message in Motion.run { problem = message } }
+                Button("Continuer avec un courriel", systemImage: "envelope.fill") { go(.email) }
+                    .buttonStyle(BigButton())
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var emailStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Ton courriel")
+            Text("Ensuite, ton mot de passe. Pas de compte ? On le crée.").note()
+            field("Courriel", text: $email, as: .email)
+                .textContentType(.username).keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.next).onSubmit { if validEmail { go(.password) } }
+            Button("Continuer") { go(.password) }.buttonStyle(BigButton()).disabled(!validEmail)
+        }
+        .onAppear { focus = .email }
+    }
+
+    /// On tente la connexion. Firebase ne dit pas si le courriel existe : en cas d'échec, on propose de créer le compte.
+    private var passwordStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Ton mot de passe")
+            Text(email).note()
+            SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.white.opacity(0.7)))
+                .textContentType(.password).focused($focus, equals: .password).submitLabel(.go).onSubmit(signIn)
+                .modifier(FieldBox(focused: focus == .password))
+            Button(working ? "Un instant…" : "Me connecter", action: signIn).buttonStyle(BigButton())
+                .disabled(working || password.isEmpty)
+            HStack {
+                Button("Mot de passe oublié ?", action: reset).disabled(working)
+                Spacer()
+                Button("Créer un compte") { go(.create) }.bold()
+            }
+            .font(.subheadline).frame(minHeight: 44)
+        }
+        .onAppear { focus = .password }
+    }
+
+    private var createStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Bienvenue !")
+            Text("Nouveau compte pour \(email).").note()
+            field("Ton prénom", text: $name, as: .name).textContentType(.givenName)
+                .submitLabel(.next).onSubmit { focus = .password }
+            SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.white.opacity(0.7)))
+                .textContentType(.newPassword).focused($focus, equals: .password).submitLabel(.go).onSubmit(signUp)
+                .modifier(FieldBox(focused: focus == .password))
+            Label("8 caractères ou plus", systemImage: password.count >= 8 ? "checkmark.circle.fill" : "circle")
+                .font(.subheadline).foregroundStyle(password.count >= 8 ? Color(hex: 0x7CF2C4) : .white.opacity(0.85))
+                .contentTransition(Motion.reduced ? .identity : .symbolEffect(.replace))
+                .accessibilityLabel(password.count >= 8 ? "Mot de passe assez long" : "8 caractères ou plus")
+            if !name.trimmingCharacters(in: .whitespaces).isEmpty {
+                Text("Tes proches verront « \(name.trimmingCharacters(in: .whitespaces)) » dans tes demandes.").font(.footnote).note()
+            }
+            Button(working ? "Un instant…" : "Créer mon compte", action: signUp).buttonStyle(BigButton())
+                .disabled(working || password.count < 8 || name.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        .onAppear { focus = .name }
+    }
+
+    /// Apple peut cacher le prénom : on le demande une fois.
+    private var nameStep: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            title("Ton prénom")
+            Text("Tes proches le verront dans tes invitations et tes demandes.").note()
+            field("Ton prénom", text: $name, as: .name).textContentType(.givenName).submitLabel(.done).onSubmit(saveName)
+            Button(working ? "Un instant…" : "Enregistrer", action: saveName).buttonStyle(BigButton())
+                .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        .onAppear { focus = .name }
+    }
+
+    // MARK: Morceaux
+
+    private func title(_ text: String) -> some View {
+        Text(text.tied).font(.title.bold()).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+
+    private func promise(_ icon: String, _ text: String) -> some View {
+        Label { Text(text) } icon: { Image(systemName: icon).frame(width: 24).foregroundStyle(Color(hex: 0x7CF2C4)) }
     }
 
     private func field(_ label: String, text: Binding<String>, as f: Field) -> some View {
         TextField(label, text: text, prompt: Text(label).foregroundStyle(.white.opacity(0.7)))
-            .focused($focus, equals: f).submitLabel(.next)
-            .onSubmit { focus = f == .name ? .email : .password }
+            .focused($focus, equals: f)
+            .modifier(FieldBox(focused: focus == f))
     }
 
-    private func go() {
+    private var validEmail: Bool { email.range(of: #"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"#, options: .regularExpression) != nil }
+
+    private func go(_ next: Step) {
+        problem = nil; notice = nil
+        withAnimation(Motion.reduced ? .easeOut(duration: 0.12) : Motion.scene) { step = next }
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
         guard !working else { return }
         working = true; problem = nil; notice = nil
         Task {
-            do {
-                if existing { try await store.signIn(email: email, password: password) }
-                else { try await store.signUp(name: name, email: email, password: password) }
-                password = ""
-                focus = nil
-            } catch { Motion.run { problem = error.localizedDescription } }
+            do { try await work() } catch { Motion.run { problem = error.localizedDescription } }
             working = false
         }
     }
 
-    private func saveName() {
-        working = true; problem = nil
-        Task {
-            do { try await store.setName(name) } catch { problem = error.localizedDescription }
-            working = false
-        }
-    }
-
+    private func signIn() { run { try await store.signIn(email: email, password: password); password = "" } }
+    private func signUp() { run { try await store.signUp(name: name, email: email, password: password); password = "" } }
+    private func saveName() { run { try await store.setName(name); dismiss() } }
     private func reset() {
-        working = true; problem = nil
-        Task {
-            do {
-                try await store.resetPassword(email: email)
-                notice = "Si ce courriel a un compte, un lien pour changer le mot de passe vient d'être envoyé."
-            } catch { problem = error.localizedDescription }
-            working = false
+        run {
+            try await store.resetPassword(email: email)
+            notice = "Si ce courriel a un compte, un lien pour changer le mot de passe vient d'être envoyé."
         }
     }
 }
 
-/// Dans les réglages : se déconnecter, ou supprimer le compte et tout ce qu'il a mis sur le serveur.
-struct AccountActions: View {
-    @EnvironmentObject var store: AppStore
-    @State private var confirmDelete = false
-    @State private var deleting = false
-    @State private var linking = false
-
-    var body: some View {
-        if store.session != nil {
-            Section {
-                Button("Relier mon Mac", systemImage: "laptopcomputer.and.iphone") { linking = true }
-            } footer: { Text("Sur le Mac : Réglages, puis « Relier à mon iPhone ». Scanne le code qui s'affiche.").note() }
-            .rowGlass()
-            .sheet(isPresented: $linking) { LinkMacView() }
-            Section {
-                Button("Me déconnecter") { Task { await store.signOut() } }
-                Button(deleting ? "Suppression…" : "Supprimer mon compte", role: .destructive) { confirmDelete = true }
-                    .disabled(deleting)
-            } footer: {
-                Text("Supprimer le compte efface ton prénom, ton courriel, tes invitations et tes demandes sur le serveur. Tes blocages restent sur cet iPhone.").note()
-            }
-            .rowGlass()
-            .confirmationDialog("Supprimer ton compte ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Supprimer définitivement", role: .destructive) {
-                    deleting = true
-                    Task { await store.deleteAccount(); deleting = false }
-                }
-            } message: { Text("C'est irréversible. Il faudra réinviter tes proches avec un nouveau compte.") }
-        }
+/// Un champ dans un encadré, plus net quand il a le curseur.
+struct FieldBox: ViewModifier {
+    var focused: Bool
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 16).frame(minHeight: 52)
+            .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(.white.opacity(focused ? 0.9 : 0.4), lineWidth: focused ? 2 : 1.5))
     }
 }

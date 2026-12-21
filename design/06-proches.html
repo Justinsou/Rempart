@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proches · Immerseal iPhone</title>
+<link rel="stylesheet" href="commun.css">
+<script src="composants.js"></script>
+</head>
+<body>
+<main class="doc">
+<header>
+  <a class="crumb" href="index.html">← Toutes les pages</a>
+  <h1>06 · Proches</h1>
+  <p class="lede">Trois places au maximum, dans un ordre qui compte. L'écran doit montrer ces trois places, qui est prêt, et à qui la prochaine demande ira.</p>
+  <div class="today"><strong>Aujourd'hui :</strong> une liste numérotée (« 1. Marie ») avec un état en texte, un bouton Modifier pour l'ordre, puis un champ « Son prénom » et un long texte d'aide.
+    <ul>
+      <li>Les trois places ne se voient pas : on ne sait pas qu'il en reste.</li>
+      <li>L'état (invitation pas acceptée, prêt à 14 h) est une phrase grise, facile à manquer.</li>
+      <li>L'ordre se change par le bouton Modifier d'iOS, peu connu.</li>
+    </ul>
+  </div>
+</header>
+<!-- retenu -->
+<section class="retenu">
+  <h2>Le cercle, animé</h2>
+  <p>Le cercle de A, avec le soin des cartes de B dans la liste. Le cercle tourne doucement, chaque proche flotte à son rythme, et une demande en cours se voit : des points vont de Nimbus au proche, et son anneau pulse. On gère ici les proches et les demandes : annuler une demande en cours, supprimer une ancienne demande, renvoyer ou supprimer une invitation.</p>
+  <div class="flow">
+    <div class="shot"><div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="person" data-s="18"></i></span></div>
+      <div class="large">Proches</div>
+      <div class="row" style="justify-content:center">
+        <div style="position:relative;width:300px;height:250px">
+          <svg viewBox="0 0 300 250" style="position:absolute;inset:0;overflow:visible">
+            <g class="orbit"><circle cx="150" cy="130" r="98" fill="none" stroke="rgb(255 255 255 / .22)" stroke-dasharray="3 7" stroke-width="1.5"/></g>
+            <path id="vers-marie" d="M150 112 L150 52" fill="none"/>
+          </svg>
+          <span class="dot wave-dot" style="position:absolute;left:0;top:0;width:7px;height:7px;background:var(--ok);offset-path:path('M150 112 L150 52');"></span>
+          <span class="dot wave-dot" style="position:absolute;left:0;top:0;width:7px;height:7px;background:var(--ok);offset-path:path('M150 112 L150 52');animation-delay:.55s"></span>
+          <span class="dot wave-dot" style="position:absolute;left:0;top:0;width:7px;height:7px;background:var(--ok);offset-path:path('M150 112 L150 52');animation-delay:1.1s"></span>
+          <span class="nimbus float-y" data-s="96" data-mood="waiting" style="position:absolute;left:102px;top:82px"></span>
+          <div class="col center bob" style="position:absolute;left:118px;top:0;align-items:center;gap:4px"><div style="position:relative;width:64px;height:64px"><span class="ping" style="inset:-5px"></span><span class="avatar" style="width:64px;height:64px;font-size:24px;box-shadow:0 0 0 3px #1E3F66,0 0 0 5px var(--ok)">M</span></div><span class="small b">Marie</span></div>
+          <div class="col center bob d2" style="position:absolute;left:8px;top:150px;align-items:center;gap:4px"><span class="avatar b" style="width:56px;height:56px;font-size:20px;box-shadow:0 0 0 3px #22305F,0 0 0 5px var(--warn)">L</span><span class="small b">Léo</span></div>
+          <div class="col center bob d3" style="position:absolute;right:8px;top:150px;align-items:center;gap:4px"><span class="avatar empty" style="width:56px;height:56px"><i data-ico="plus"></i></span><span class="small faint">Inviter</span></div>
+        </div>
+      </div>
+      <div class="pad mt16 col gap8">
+        <div class="card col gap8" style="padding:12px 14px;box-shadow:inset 0 0 0 1px rgb(124 242 196 / .45)">
+          <div class="row"><span class="dot"></span><div class="grow"><b>Demande à Marie</b> <span class="soft small">· 30 min · il y a 4 min</span></div></div>
+          <div class="row gap8"><span class="chip" style="min-height:34px"><i data-ico="share" data-s="16"></i>Renvoyer</span><span class="chip" style="min-height:34px">Annuler</span></div>
+        </div>
+        <div class="card row" style="padding:12px 14px"><span class="dot warn"></span><div class="grow"><b>Léo</b> <span class="soft small">n'a pas ouvert l'invitation</span></div><span class="small link">Renvoyer</span></div>
+      </div>
+      <div class="grow"></div>
+      <div class="tabs" data-tabs="circle"></div>
+    </div></div><div class="cap">1 · Le cercle tourne, les proches flottent. Les points montrent la demande en route vers Marie.</div></div>
+
+    <div class="shot"><div class="phone m-calm"><div class="scr">
+      <div class="large" style="opacity:.3;margin-top:8px">Proches</div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="row gap12"><span class="avatar" style="width:56px;height:56px;font-size:22px;box-shadow:0 0 0 3px #2B2670,0 0 0 5px var(--ok)">M</span><div class="grow"><div class="b" style="font-size:22px">Marie</div><div class="small soft">Prête · a accepté l'invitation le 19 déc.</div></div></div>
+        <div class="ghd" style="padding-left:0">SES DEMANDES</div>
+        <div class="group">
+          <div class="it"><span class="dot"></span><div class="grow"><div>Aujourd'hui · 30 min</div><div class="small soft">En attente</div></div><span class="small b">Annuler</span></div>
+          <div class="it"><span class="dot" style="background:#fff"></span><div class="grow"><div>Hier · 15 min</div><div class="small soft">Acceptée</div></div><span class="small faint">Supprimer</span></div>
+          <div class="it"><span class="dot" style="background:var(--no)"></span><div class="grow"><div>Mardi · 1 h</div><div class="small soft">Refusée</div></div><span class="small faint">Supprimer</span></div>
+        </div>
+        <div class="col gap8 mt16">
+          <div class="btn ghost"><i data-ico="share" data-s="18"></i>Renvoyer son lien</div>
+          <div class="center small" style="color:var(--no);min-height:40px;display:grid;place-items:center">Retirer Marie de mes proches</div>
+        </div>
+      </div>
+    </div></div><div class="cap">2 · Toucher un proche : ses demandes (annuler, supprimer), son lien, le retirer.</div></div>
+  </div>
+  <div class="steps">
+    <div><b>Animations</b>Rotation du cercle en 40 s, flottement de 3,6 s décalé par proche, impulsion sur le proche qui a une demande. Tout s'arrête avec « Réduire les animations ».</div>
+    <div><b>Couleurs d'anneau</b>Vert : prêt. Orange : invitation pas ouverte, ou prêt dans moins de 30 min. Gris : en train d'être retiré.</div>
+    <div><b>Plus d'ordre</b>Une demande va au proche choisi sur l'écran Pauses : la notion de « premier » disparaît, et le bouton Modifier avec.</div>
+  </div>
+</section>
+
+<!-- /retenu -->
+<h2 class="old">Les 3 pistes de départ</h2>
+
+<section class="props">
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="gear" data-s="18"></i></span></div>
+      <div class="large">Proches</div>
+      <div class="row" style="justify-content:center;margin-top:6px">
+        <div style="position:relative;width:300px;height:250px">
+          <svg viewBox="0 0 300 250" style="position:absolute;inset:0"><circle cx="150" cy="130" r="98" fill="none" stroke="rgb(255 255 255 / .18)" stroke-dasharray="4 6"/></svg>
+          <span class="nimbus" data-s="96" data-mood="calm" style="position:absolute;left:102px;top:82px"></span>
+          <div class="col center" style="position:absolute;left:118px;top:0;align-items:center;gap:4px"><span class="avatar" style="width:64px;height:64px;font-size:24px;box-shadow:0 0 0 3px #2B2670,0 0 0 5px var(--ok)">M</span><span class="small b">1 · Marie</span></div>
+          <div class="col center" style="position:absolute;left:8px;top:150px;align-items:center;gap:4px"><span class="avatar b" style="width:56px;height:56px;font-size:20px;box-shadow:0 0 0 3px #2B2670,0 0 0 5px var(--warn)">L</span><span class="small b">2 · Léo</span></div>
+          <div class="col center" style="position:absolute;right:8px;top:150px;align-items:center;gap:4px"><span class="avatar empty" style="width:56px;height:56px"><i data-ico="plus"></i></span><span class="small faint">3 · Libre</span></div>
+        </div>
+      </div>
+      <div class="pad mt16 col gap8">
+        <div class="card row" style="padding:12px 14px"><span class="dot"></span><div class="grow"><b>Marie</b> <span class="soft small">reçoit tes demandes en premier</span></div></div>
+        <div class="card row" style="padding:12px 14px"><span class="dot warn"></span><div class="grow"><b>Léo</b> <span class="soft small">n'a pas encore ouvert l'invitation</span></div><span class="small link">Renvoyer</span></div>
+      </div>
+      <div class="grow"></div>
+      <div class="bottom" style="padding-bottom:12px"><div class="btn"><i data-ico="plus" data-s="20"></i>Inviter un 3e proche</div></div>
+      <div class="tabs" data-tabs="circle"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>A</b>Le cercle</div>
+    <div class="insp">Inspiré de <em>Localiser</em> et du <em>Partage familial</em> d'Apple (visages autour d'un centre) et des anneaux d'état de <em>Snapchat</em>.</div>
+    <ul>
+      <li>Les trois places sont visibles autour de Nimbus : la libre donne envie d'inviter.</li>
+      <li>L'anneau de couleur dit l'état : vert prêt, orange en attente, gris en retrait.</li>
+      <li>Sous le cercle, une phrase par proche et l'action utile (« Renvoyer »).</li>
+    </ul>
+    <div class="cost">Effort : moyen. L'ordre se change en touchant un proche, puis « Mettre en premier ».</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="gear" data-s="18"></i></span></div>
+      <div class="large">Proches</div>
+      <div class="pad soft small">Ta demande va à la première carte. Glisse pour changer l'ordre.</div>
+      <div class="row gap12" style="padding:16px 20px 0;overflow:hidden">
+        <div class="card col gap8" style="flex:none;width:200px;height:260px;padding:18px;background:linear-gradient(160deg,rgb(255 156 243 / .35),rgb(111 195 255 / .2));box-shadow:inset 0 0 0 1px rgb(255 255 255 / .25)">
+          <div class="row between"><span class="pill">1er</span><span class="pill ok"><span class="dot"></span>Prête</span></div>
+          <div class="grow"></div>
+          <span class="avatar" style="width:72px;height:72px;font-size:28px">M</span>
+          <div class="b" style="font-size:24px">Marie</div>
+          <div class="small soft">A accepté 4 pauses sur 6</div>
+        </div>
+        <div class="card col gap8" style="flex:none;width:200px;height:260px;padding:18px">
+          <div class="row between"><span class="pill">2e</span><span class="pill warn">Invitée</span></div>
+          <div class="grow"></div>
+          <span class="avatar b" style="width:72px;height:72px;font-size:28px">L</span>
+          <div class="b" style="font-size:24px">Léo</div>
+          <div class="small soft">N'a pas encore ouvert le lien</div>
+        </div>
+      </div>
+      <div class="pad mt16 col gap8">
+        <div class="card row"><i data-ico="share"></i><div class="grow"><div class="b">Renvoyer l'invitation à Léo</div><div class="small soft">Par Messages, WhatsApp ou courriel</div></div><i data-ico="chevron" class="chev"></i></div>
+      </div>
+      <div class="grow"></div>
+      <div class="bottom" style="padding-bottom:12px"><div class="btn ghost"><i data-ico="plus" data-s="20"></i>Ajouter un proche · 1 place libre</div></div>
+      <div class="tabs" data-tabs="circle"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>B</b>Les cartes</div>
+    <div class="insp">Inspiré des <em>affiches de contact</em> d'iOS 17, des cartes de <em>Hinge</em> et du carrousel d'<em>Apple Wallet</em>.</div>
+    <ul>
+      <li>Chaque proche a une carte, avec son rang en gros (1er, 2e). Glisser change l'ordre.</li>
+      <li>Une ligne de confiance (« a accepté 4 pauses sur 6 ») sans juger personne.</li>
+      <li>L'action du moment sous les cartes : renvoyer, ajouter.</li>
+    </ul>
+    <div class="cost">Effort : moyen. <span class="note-new">NOUVEAU</span> Le compte des réponses par proche vient de l'historique des demandes.</div>
+  </div>
+</article>
+
+<article class="prop">
+  <div class="stage">
+    <div class="phone m-calm"><div class="scr">
+      <div class="nav"><span></span><span class="round-btn"><i data-ico="gear" data-s="18"></i></span></div>
+      <div class="large">Proches</div>
+      <div class="pad soft small">Quand tu demandes une pause, elle passe de l'un à l'autre.</div>
+      <div class="pad mt16">
+        <div class="row" style="gap:14px;align-items:stretch">
+          <div class="col" style="align-items:center;padding-top:14px"><span class="nimbus" data-s="36" data-mood="waiting"></span><span style="flex:1;width:2px;background:linear-gradient(#fff,rgb(255 255 255 / .2));margin-top:6px"></span></div>
+          <div class="col gap8 grow">
+            <div class="small faint" style="padding:16px 0 4px">Ta demande</div>
+            <div class="card row" style="padding:12px 14px"><i data-ico="grip" data-s="18" class="faint"></i><span class="avatar">M</span><div class="grow"><div class="b">Marie</div><div class="small soft">10 min pour répondre</div></div><span class="dot"></span></div>
+            <div class="center xs faint">↓ si pas de réponse</div>
+            <div class="card row" style="padding:12px 14px"><i data-ico="grip" data-s="18" class="faint"></i><span class="avatar b">L</span><div class="grow"><div class="b">Léo</div><div class="small soft">Prêt à 14 h 30</div></div><span class="dot warn"></span></div>
+            <div class="center xs faint">↓ si pas de réponse</div>
+            <div class="card line row" style="padding:12px 14px"><span class="avatar empty"><i data-ico="plus" data-s="18"></i></span><div class="grow"><div class="b">Ajouter un 3e proche</div><div class="small soft">Une demande a plus de chances d'aboutir</div></div></div>
+            <div class="center xs faint">↓ après 30 min, la demande expire</div>
+          </div>
+        </div>
+      </div>
+      <div class="grow"></div>
+      <div class="tabs" data-tabs="circle"></div>
+    </div></div>
+  </div>
+  <div class="meta">
+    <div class="tag"><b>C</b>Le relais</div>
+    <div class="insp">Inspiré des listes à poignée de <em>Things 3</em> et <em>Rappels</em>, et des schémas d'escalade de <em>PagerDuty</em>.</div>
+    <ul>
+      <li>La règle des 10 minutes et des 30 minutes se lit dans le schéma, sans paragraphe.</li>
+      <li>Les poignées disent tout de suite qu'on peut changer l'ordre.</li>
+      <li>La place vide est une ligne du relais, avec une raison d'inviter.</li>
+    </ul>
+    <div class="cost">Effort : faible. Proche de la liste actuelle, avec <code>onMove</code> toujours actif.</div>
+  </div>
+</article>
+
+</section>
+<div class="reco"><strong>Ma recommandation : C</strong>, avec l'anneau de couleur de A sur les avatars. C'est celle qui explique le mieux la règle, pour le moins de travail.</div>
+</main>
+</body>
+</html>

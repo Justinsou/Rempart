@@ -49,6 +49,7 @@ extension View {
     /// Grand titre : passe à la ligne au lieu d'être coupé par « … ».
     func bigTitle() -> some View {
         font(.largeTitle.bold()).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
     }
     /// Titres et notes de section : le gris d'iOS est trop pâle sur ces fonds.
     func note() -> some View { foregroundStyle(.white.opacity(0.85)) }
@@ -331,5 +332,37 @@ struct Intro: View {
             Text(text).font(.body).foregroundStyle(.white.opacity(0.9)).textCase(nil)
                 .fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
         }
+    }
+}
+
+/// L'initiale d'une personne sur une pastille nacrée, avec un anneau d'état au besoin.
+struct Avatar: View {
+    let name: String
+    var size: CGFloat = 40
+    var ring: Color? = nil
+
+    var body: some View {
+        Text(name.prefix(1).uppercased())
+            .font(.system(size: size * 0.42, weight: .bold, design: .rounded))
+            .foregroundStyle(Color(hex: 0x14103A))
+            .frame(width: size, height: size)
+            .background(LinearGradient(colors: [Color(hex: 0xFFD6E8), Color(hex: 0xC9D8FF), Color(hex: 0xB8F0DF)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
+            .padding(ring == nil ? 0 : 3)
+            .overlay { if let ring { Circle().strokeBorder(ring, lineWidth: 2.5) } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// La pastille des personnes qui ont contribué. Décorative : elle ne débloque rien.
+struct SupportBadge: View {
+    var body: some View {
+        Label("Soutien", systemImage: "heart.fill")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color(hex: 0x14103A))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(LinearGradient(colors: [Color(hex: 0xFFD27A), Color(hex: 0xFF8FB8)], startPoint: .leading, endPoint: .trailing),
+                        in: Capsule())
+            .accessibilityLabel("Pastille Soutien")
     }
 }
