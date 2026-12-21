@@ -125,12 +125,12 @@ final class RulesTests: XCTestCase {
     func testContributionProposeeSansInsister() {
         let day = 1440.0
         var i = SupportInvite(since: t0)
-        XCTAssertFalse(i.isDue(after(13 * day)))
-        XCTAssertTrue(i.isDue(after(14 * day)))
-        i.later = after(14 * day)
-        XCTAssertFalse(i.isDue(after(100 * day)))
-        XCTAssertTrue(i.isDue(after(104 * day)))
-        i.thanked = after(104 * day)
+        XCTAssertFalse(i.isDue(after(20 * 60)))
+        XCTAssertTrue(i.isDue(after(day)))
+        i.later = after(day)
+        XCTAssertFalse(i.isDue(after(14 * day)))
+        XCTAssertTrue(i.isDue(after(15 * day)))
+        i.thanked = after(15 * day)
         XCTAssertFalse(i.isDue(after(2000 * day)))
     }
 

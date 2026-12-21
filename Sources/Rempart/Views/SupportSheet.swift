@@ -46,7 +46,7 @@ struct SupportSheet: View {
     }
 }
 
-/// Discrète, sur l'accueil seulement, quand tout va bien et après deux semaines.
+/// Discrète, sur l'accueil seulement, quand tout va bien, après un jour.
 struct SupportCard: View {
     @EnvironmentObject var router: AppRouter
 

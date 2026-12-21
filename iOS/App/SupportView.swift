@@ -6,12 +6,14 @@ struct SupportView: View {
     @EnvironmentObject var tips: TipStore
     @Environment(\.dismiss) private var dismiss
     @State private var chosen: String?
+    @State private var chosenMonthly: String?
     @State private var everyMonth = false
     @State private var managing = false
 
     /// Le plus petit montant par défaut : le choix d'avance ne doit jamais coûter plus cher.
     private var product: Product? {
-        everyMonth ? tips.monthly : tips.products.first { $0.id == chosen } ?? tips.products.first
+        everyMonth ? tips.monthly.first { $0.id == chosenMonthly } ?? tips.monthly.first
+            : tips.products.first { $0.id == chosen } ?? tips.products.first
     }
 
     var body: some View {
@@ -41,14 +43,14 @@ struct SupportView: View {
                 case .unavailable: unavailable
                 case .ready:
                     // « Une fois » d'avance : on ne s'engage jamais chaque mois sans l'avoir choisi.
-                    if tips.monthly != nil {
+                    if !tips.monthly.isEmpty {
                         Picker("Fréquence", selection: $everyMonth) {
                             Text("Une fois").tag(false)
                             Text("Chaque mois").tag(true)
                         }
                         .pickerStyle(.segmented).disabled(tips.buying).padding(.top, 6)
                     }
-                    if !everyMonth { amounts } else if let plan = tips.plan { current(plan) } else { monthly }
+                    if !everyMonth { amounts(tips.products, $chosen) } else if let plan = tips.plan { current(plan) } else { monthly }
                 }
             }
             .multilineTextAlignment(.center)
@@ -58,17 +60,17 @@ struct SupportView: View {
         .safeAreaInset(edge: .bottom) { if everyMonth, tips.plan != nil { manageBar } else if let product { bar(product) } }
     }
 
-    private var amounts: some View {
+    private func amounts(_ list: [Product], _ choice: Binding<String?>, perMonth: Bool = false) -> some View {
         VStack(spacing: 10) {
-            ForEach(tips.products) { p in
+            ForEach(list) { p in
                 let on = p.id == product?.id
-                Button { chosen = p.id } label: {
+                Button { choice.wrappedValue = p.id } label: {
                     HStack(spacing: 12) {
                         Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)
                             .contentTransition(Motion.reduced ? .identity : .symbolEffect(.replace))
                         Text(p.displayName).multilineTextAlignment(.leading)
                         Spacer()
-                        Text(p.displayPrice).fontWeight(.semibold).monospacedDigit()
+                        Text(perMonth ? "\(p.displayPrice) / mois" : p.displayPrice).fontWeight(.semibold).monospacedDigit()
                     }
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .frame(minHeight: 56)
@@ -88,15 +90,7 @@ struct SupportView: View {
 
     private var monthly: some View {
         VStack(spacing: 14) {
-            if let p = tips.monthly {
-                VStack(spacing: 4) {
-                    Text(p.displayName).font(.headline)
-                    (Text(p.displayPrice).font(.title.bold()) + Text(" par mois"))
-                }
-                .padding(16).frame(maxWidth: .infinity)
-                .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .accessibilityElement(children: .combine)
-            }
+            amounts(tips.monthly, $chosenMonthly, perMonth: true).padding(.top, -10)
             Text("Tu annules quand tu veux, ici ou dans les réglages de l'iPhone, au moins 24 heures avant le renouvellement. L'app reste la même, avec ou sans.")
                 .font(.subheadline).opacity(0.9)
             HStack(spacing: 20) {
@@ -171,7 +165,7 @@ enum AppLinks {
     static let privacy: URL? = nil
 }
 
-/// Discrète, sur l'accueil seulement, quand tout va bien et après deux semaines.
+/// Discrète, sur l'accueil seulement, quand tout va bien, après un jour.
 struct SupportCard: View {
     @ObservedObject private var support = SupportState.shared
     let open: () -> Void

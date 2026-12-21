@@ -1,10 +1,10 @@
 import Foundation
 
 /// Quand proposer une contribution volontaire. Partagé avec l'app iPhone, testé dans iOS/Tests.
-/// Jamais avant deux semaines d'utilisation, jamais deux fois de suite, plus jamais après un don.
+/// Après un jour d'utilisation, puis au plus toutes les deux semaines. Plus jamais après une contribution.
 struct SupportInvite: Codable, Equatable {
-    static let wait: TimeInterval = 14 * 86400
-    static let snooze: TimeInterval = 90 * 86400
+    static let wait: TimeInterval = 86400
+    static let snooze: TimeInterval = 14 * 86400
 
     var since: Date
     var later: Date?
