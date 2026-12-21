@@ -7,7 +7,7 @@
 <title>Connexion · Immerseal</title>
 <meta name="theme-color" content="#2B2670">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body class="page" data-mood="calm">
 <main>
@@ -21,7 +21,7 @@
 </main>
 <script type="module">
 // Connexion Google pour l'app iPhone : la page renvoie le jeton Google à l'app, qui ouvre la session elle-même.
-import { auth, $, fail } from "/proche.js";
+import { auth, $, fail } from "/proche.js?v=2";
 import { GoogleAuthProvider, signInWithRedirect, getRedirectResult } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const params = new URLSearchParams(location.search);

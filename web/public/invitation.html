@@ -7,7 +7,7 @@
 <title>Invitation · Immerseal</title>
 <meta name="theme-color" content="#0B5563">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body class="page" data-mood="waiting">
 <main>
@@ -41,7 +41,7 @@
   <p class="petit pied-proche"><a href="/">Immerseal</a> · <a href="/confidentialite">Confidentialité</a></p>
 </main>
 <script type="module">
-import { db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js";
+import { db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js?v=2";
 
 const id = idFromPath();
 const ref = doc(db, "invites", id);

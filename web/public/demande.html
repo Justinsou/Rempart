@@ -7,7 +7,7 @@
 <title>Demande de pause · Immerseal</title>
 <meta name="theme-color" content="#0B5563">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body class="page" data-mood="waiting">
 <main>
@@ -47,7 +47,7 @@
   <p class="petit pied-proche"><a href="/">Immerseal</a> · <a href="/confidentialite">Confidentialité</a></p>
 </main>
 <script type="module">
-import { auth, db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js";
+import { auth, db, doc, getDoc, updateDoc, serverTimestamp, idFromPath, $, show, fail, signIn, onUser, changeAccount, prenom } from "/proche.js?v=2";
 
 const ref = doc(db, "requests", idFromPath());
 const heure = (d) => d.toLocaleTimeString("fr-CA", { hour: "numeric", minute: "2-digit" });
