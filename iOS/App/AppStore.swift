@@ -7,7 +7,7 @@ protocol PauseGateway { func send(_ request: PauseRequest) async throws }
 
 struct NotConnectedGateway: PauseGateway {
     struct NotConnected: LocalizedError {
-        var errorDescription: String? { "L'envoi aux proches n'est pas encore branché dans cette version." }
+        var errorDescription: String? { String(localized: "L'envoi aux proches n'est pas encore branché dans cette version.") }
     }
     func send(_ request: PauseRequest) async throws { throw NotConnected() }
 }
@@ -113,7 +113,7 @@ final class AppStore: ObservableObject {
 
     func authorize() async {
         do { try await AuthorizationCenter.shared.requestAuthorization(for: .individual) }
-        catch { alert = "iOS n'a pas donné l'accès à Temps d'écran. \(error.localizedDescription)" }
+        catch { alert = String(localized: "iOS n'a pas donné l'accès à Temps d'écran. \(error.localizedDescription)") }
         refresh()
         if authorized { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) }
     }
@@ -129,7 +129,7 @@ final class AppStore: ObservableObject {
             result.applicationTokens.formUnion(selection.applicationTokens)
             result.categoryTokens.formUnion(selection.categoryTokens)
             result.webDomainTokens.formUnion(selection.webDomainTokens)
-            if result != new { alert = "Ce qui était déjà bloqué le reste. Pour le retirer, demande d'abord une pause à un proche." }
+            if result != new { alert = String(localized: "Ce qui était déjà bloqué le reste. Pour le retirer, demande d'abord une pause à un proche.") }
         }
         selection = result
         Vault.save(result)
@@ -152,7 +152,7 @@ final class AppStore: ObservableObject {
             Vault.save(data)
             return nil
         }
-        guard let session else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        guard let session else { throw CloudError(String(localized: "Connecte-toi d'abord à ton compte.")) }
         let link = try await cloud.invite(contact, from: session)
         data = next
         Vault.save(data)
@@ -237,7 +237,7 @@ final class AppStore: ObservableObject {
             Vault.save(next)
             do { try Blocker.open(pause) } catch {
                 Vault.save(data)
-                alert = "La pause n'a pas pu commencer : \(error.localizedDescription) Le blocage reste en place."
+                alert = String(localized: "La pause n'a pas pu commencer : \(error.localizedDescription) Le blocage reste en place.")
                 return
             }
         }
@@ -255,7 +255,7 @@ final class AppStore: ObservableObject {
 
     func signUp(name: String, email: String, password: String) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw CloudError("Écris ton prénom : tes proches le verront dans tes demandes.") }
+        guard !name.isEmpty else { throw CloudError(String(localized: "Écris ton prénom : tes proches le verront dans tes demandes.")) }
         guard password.count >= 8 else { throw CloudError.auth("WEAK_PASSWORD") }
         let s = try await CloudAccount.shared.signUp(name: name, email: email.trimmingCharacters(in: .whitespaces), password: password)
         try? await cloud.saveProfile(s)
@@ -286,7 +286,7 @@ final class AppStore: ObservableObject {
     /// Avec Apple, le prénom peut manquer (masqué ou deuxième connexion) : on le demande une fois.
     func setName(_ name: String) async throws {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw CloudError("Écris ton prénom : tes proches le verront dans tes demandes.") }
+        guard !name.isEmpty else { throw CloudError(String(localized: "Écris ton prénom : tes proches le verront dans tes demandes.")) }
         await CloudAccount.shared.rename(name)
         guard let s = await CloudAccount.shared.current() else { return }
         try await cloud.saveProfile(s)
@@ -295,8 +295,8 @@ final class AppStore: ObservableObject {
 
     /// Relie un Mac : le code QR du Mac contient un identifiant et une clé. La session part chiffrée avec cette clé.
     func linkMac(_ code: String) async throws {
-        guard let link = MacLink(code) else { throw CloudError("Ce code QR ne vient pas d'Immerseal sur Mac.") }
-        guard let data = await CloudAccount.shared.exportForLink() else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        guard let link = MacLink(code) else { throw CloudError(String(localized: "Ce code QR ne vient pas d'Immerseal sur Mac.")) }
+        guard let data = await CloudAccount.shared.exportForLink() else { throw CloudError(String(localized: "Connecte-toi d'abord à ton compte.")) }
         try await cloud.sendLink(link, session: data)
     }
 
@@ -327,7 +327,7 @@ final class AppStore: ObservableObject {
             for i in data.contacts.indices { data.contacts[i].awaitingInvite = true }
             data.request = nil
             Vault.save(data)
-        } catch { alert = "Le compte n'a pas pu être supprimé : \(error.localizedDescription)" }
+        } catch { alert = String(localized: "Le compte n'a pas pu être supprimé : \(error.localizedDescription)") }
     }
 
     #if DEBUG
@@ -343,17 +343,18 @@ struct Outgoing: Identifiable {
     let text: String
 
     static func invite(_ c: Contact, link: URL, from name: String) -> Outgoing {
-        Outgoing(contact: c, text: invitation(to: c.name, from: name) + " Ouvre ce lien pour accepter : \(link.absoluteString)")
+        Outgoing(contact: c, text: invitation(to: c.name, from: name) + " " + String(localized: "Ouvre ce lien pour accepter : \(link.absoluteString)"))
     }
 
     /// Le texte de l'invitation, montré tel quel avant l'envoi.
     static func invitation(to contact: String, from name: String) -> String {
-        let me = name.isEmpty ? "" : ", c'est \(name)"
-        return "Salut \(contact)\(me). J'utilise \(AppInfo.name) pour décrocher de mon téléphone. Accepterais-tu de décider de mes pauses ? Tu pourras toujours dire non."
+        let hello = name.isEmpty ? String(localized: "Salut \(contact).") : String(localized: "Salut \(contact), c'est \(name).")
+        return hello + " " + String(localized: "J'utilise \(AppInfo.name) pour décrocher de mon téléphone. Accepterais-tu de décider de mes pauses ? Tu pourras toujours dire non.")
     }
 
     static func request(_ r: PauseRequest, to c: Contact, link: URL, from name: String) -> Outgoing {
-        let reason = r.message.isEmpty ? "" : " Pourquoi : « \(r.message) »."
-        return Outgoing(contact: c, text: "Salut \(c.name), je te demande une pause de \(r.minutes) min sur mon téléphone.\(reason) Réponds ici : \(link.absoluteString)")
+        let ask = String(localized: "Salut \(c.name), je te demande une pause de \(r.minutes) min sur mon téléphone.")
+        let reason = r.message.isEmpty ? "" : " " + String(localized: "Pourquoi : « \(r.message) ».")
+        return Outgoing(contact: c, text: ask + reason + " " + String(localized: "Réponds ici : \(link.absoluteString)"))
     }
 }

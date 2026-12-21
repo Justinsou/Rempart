@@ -47,7 +47,7 @@ struct LinkMacView: View {
             .sheetBackground()
         }
         .sensoryFeedback(.success, trigger: state == .done)
-        .onChange(of: state) { _, s in if s == .done { AccessibilityNotification.Announcement("Mac relié").post() } }
+        .onChange(of: state) { _, s in if s == .done { AccessibilityNotification.Announcement(String(localized: "Mac relié")).post() } }
     }
 
     /// Trois étapes, avant d'ouvrir la caméra.
@@ -55,9 +55,9 @@ struct LinkMacView: View {
         VStack(alignment: .leading, spacing: 18) {
             Image(systemName: "laptopcomputer.and.iphone").font(.system(size: 56)).frame(maxWidth: .infinity).accessibilityHidden(true)
             Text("Relier ton Mac").font(.title.bold()).accessibilityAddTraits(.isHeader)
-            step(1, "Sur ton Mac, ouvre \(AppInfo.name).")
-            step(2, "Va dans Réglages, puis « Relier à mon iPhone ».")
-            step(3, "Scanne le code qui s'affiche.")
+            step(1, String(localized: "Sur ton Mac, ouvre \(AppInfo.name)."))
+            step(2, String(localized: "Va dans Réglages, puis « Relier à mon iPhone »."))
+            step(3, String(localized: "Scanne le code qui s'affiche."))
             Spacer()
             Button("Scanner le code", systemImage: "qrcode.viewfinder") { state = .scanning }.buttonStyle(BigButton())
         }

@@ -1,0 +1,5 @@
+/* Immerseal pour iPhone (DeviceActivityMonitor), en anglais.
+   Clé : le texte français du code. Valeur : la traduction anglaise. */
+
+"Ta pause est terminée" = "Your pause is over";
+"Tes apps sont de nouveau bloquées." = "Your apps are blocked again.";

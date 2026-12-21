@@ -2,15 +2,16 @@ import SwiftUI
 import AppKit
 
 enum Fmt {
-    static let locale = Locale(identifier: "fr_CA")
+    /// La langue choisie pour l'app (réglage du Mac ou de l'app) : dates et heures suivent.
+    static let locale = Locale(identifier: Bundle.main.preferredLocalizations.first == "en" ? "en_CA" : "fr_CA")
 
     static func time(_ d: Date) -> String {
         d.formatted(.dateTime.hour().minute().locale(locale))
     }
     static func day(_ d: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Aujourd'hui" }
-        if cal.isDateInYesterday(d) { return "Hier" }
+        if cal.isDateInToday(d) { return String(localized: "Aujourd'hui") }
+        if cal.isDateInYesterday(d) { return String(localized: "Hier") }
         return d.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)).capitalizedFirst
     }
     /// Compte à rebours : 39:59 ou 1:05:00.
@@ -19,7 +20,12 @@ enum Fmt {
         if t >= 3600 { return String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) }
         return String(format: "%d:%02d", t / 60, t % 60)
     }
-    static func plural(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n > 1 ? "s" : "")" }
+    static func apps(_ n: Int) -> String { n == 1 ? String(localized: "1 app") : String(localized: "\(n) apps") }
+    static func sites(_ n: Int) -> String { n == 1 ? String(localized: "1 site") : String(localized: "\(n) sites") }
+    static func blocks(_ n: Int) -> String { n == 1 ? String(localized: "1 blocage") : String(localized: "\(n) blocages") }
+    static func settings(_ n: Int) -> String {
+        n == 1 ? String(localized: "1 réglage à compléter") : String(localized: "\(n) réglages à compléter")
+    }
 }
 
 extension String {

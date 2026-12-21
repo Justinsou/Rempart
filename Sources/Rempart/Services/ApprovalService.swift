@@ -44,17 +44,17 @@ final class ApprovalService: ObservableObject {
     func checkNow(_ r: ApprovalRequest) -> String {
         let store = RulesStore.shared
         guard canReadMessages() else {
-            return "Immerseal ne peut pas lire Messages. Ajoute-le dans Accès complet au disque, puis relance l'app."
+            return String(localized: "Immerseal ne peut pas lire Messages. Ajoute-le dans Accès complet au disque, puis relance l'app.")
         }
         guard let decision = findDecision(for: r) else {
-            return "Pas encore de réponse (OUI / OUI15 / NON) reçue de \(r.contactName)."
+            return String(localized: "Pas encore de réponse (OUI / OUI15 / NON) reçue de \(r.contactName).")
         }
         apply(decision, to: r, store: store)
         refreshTimer()
         switch decision {
-        case "deny": return "\(r.contactName) a refusé."
-        case "approve15": return "Approuvé (15 min max)."
-        default: return "Approuvé."
+        case "deny": return String(localized: "\(r.contactName) a refusé.")
+        case "approve15": return String(localized: "Approuvé (15 min max).")
+        default: return String(localized: "Approuvé.")
         }
     }
 
@@ -84,21 +84,21 @@ final class ApprovalService: ObservableObject {
     // MARK: Envoi
     /// Texte exact reçu par le proche (aussi montré en aperçu avant l'envoi).
     static func requestBody(names: String, minutes: Int, message: String) -> String {
-        let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
+        let who = NSFullUserName().isEmpty ? String(localized: "Quelqu'un") : NSFullUserName()
         let first = who.split(separator: " ").first.map(String.init) ?? who
         let reply = minutes > 15
-            ? "👉 Réponds OUI pour accepter, OUI15 pour 15 min seulement, ou NON."
-            : "👉 Réponds OUI pour accepter, ou NON."
+            ? String(localized: "👉 Réponds OUI pour accepter, OUI15 pour 15 min seulement, ou NON.")
+            : String(localized: "👉 Réponds OUI pour accepter, ou NON.")
         let why = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        let reason = why.isEmpty ? "" : "\nSa raison : « \(why) »\n"
-        return """
+        let reason = why.isEmpty ? String(localized: "") : String(localized: "\nSa raison : « \(why) »\n")
+        return String(localized: """
         Salut ! C'est Immerseal, l'app qui aide \(first) à limiter son temps d'écran.
         \(first) te demande de débloquer \(names) pendant \(format(minutes)).
         \(reason)
         \(reply)
 
         Pas de pression : un NON me rend service. Et sans réponse dans 30 min, rien ne se débloque.
-        """
+        """)
     }
 
     /// Une seule demande en attente par proche : sinon un seul « OUI » les accepterait toutes.
@@ -124,12 +124,12 @@ final class ApprovalService: ObservableObject {
     }
 
     func sendTest(to contact: TrustedContact) -> SendResult {
-        let who = NSFullUserName().isEmpty ? "Quelqu'un" : NSFullUserName()
-        return sendMessage(to: contact.handle, text: """
+        let who = NSFullUserName().isEmpty ? String(localized: "Quelqu'un") : NSFullUserName()
+        return sendMessage(to: contact.handle, text: String(localized: """
         Immerseal — test
         \(who) t'a ajouté comme proche de confiance dans Immerseal, une app qui limite son temps d'écran.
         Tu recevras ici ses demandes de déblocage. Réponds simplement OUI ou NON : tu peux toujours dire NON.
-        """)
+        """))
     }
 
     static func format(_ minutes: Int) -> String {
@@ -288,24 +288,24 @@ enum PauseNotifier {
     }
 
     static func started(names: String, minutes: Int, by: String?) {
-        let who = by.map { "\($0) t'accorde " } ?? ""
-        deliver(id: "pause-start", title: "Pause commencée",
-                body: "\(who)\(ApprovalService.format(minutes)) pour \(names).")
+        let time = ApprovalService.format(minutes)
+        deliver(id: "pause-start", title: String(localized: "Pause commencée"),
+                body: by.map { String(localized: "\($0) t'accorde \(time) pour \(names).") } ?? String(localized: "\(time) pour \(names)."))
     }
 
     static func endingSoon(names: String) {
-        deliver(id: "pause-soon", title: "Plus qu'une minute",
-                body: "\(names) se rebloque dans une minute.")
+        deliver(id: "pause-soon", title: String(localized: "Plus qu'une minute"),
+                body: String(localized: "\(names) se rebloque dans une minute."))
     }
 
     static func ended(names: String) {
-        deliver(id: "pause-end", title: "Pause terminée",
-                body: "\(names) est de nouveau bloqué.")
+        deliver(id: "pause-end", title: String(localized: "Pause terminée"),
+                body: String(localized: "\(names) est de nouveau bloqué."))
     }
 
     static func refused(by: String) {
-        deliver(id: "pause-no", title: "Demande refusée",
-                body: "\(by) a répondu NON.")
+        deliver(id: "pause-no", title: String(localized: "Demande refusée"),
+                body: String(localized: "\(by) a répondu NON."))
     }
 
     private static func deliver(id: String, title: String, body: String) {

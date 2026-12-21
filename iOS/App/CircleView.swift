@@ -90,9 +90,9 @@ extension Contact {
     /// Où en est ce proche, en mots simples.
     var status: String {
         let time = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
-        if let leaving { return "Retiré à \(time(leaving))" }
-        if !joined { return "N'a pas encore ouvert l'invitation" }
-        return isUsable(.now) ? "Prêt" : "Prêt à \(time(usableAt))"
+        if let leaving { return String(localized: "Retiré à \(time(leaving))") }
+        if !joined { return String(localized: "N'a pas encore ouvert l'invitation") }
+        return isUsable(.now) ? String(localized: "Prêt") : String(localized: "Prêt à \(time(usableAt))")
     }
 
     /// La couleur de l'anneau : vert prêt, orange en attente, gris en train de partir.
@@ -146,7 +146,7 @@ private struct Orbit: View {
                 .modifier(Bob(delay: Double(i) * 1.2))
                 .offset(point(i, of: slots))
                 .accessibilityLabel(c.name)
-                .accessibilityValue(c.id == asked ? "Ta demande est chez \(c.name). \(c.status)" : c.status)
+                .accessibilityValue(c.id == asked ? String(localized: "Ta demande est chez \(c.name). \(c.status)") : c.status)
             }
 
             if canInvite {
@@ -303,11 +303,11 @@ struct ContactSheet: View {
 
     private static func label(_ r: PauseRequest) -> String {
         switch r.status {
-        case .pending: r.isExpired(.now) ? "Sans réponse" : "En attente"
-        case .approved: "Acceptée"
-        case .denied: "Refusée"
-        case .expired: "Sans réponse"
-        case .cancelled: "Annulée"
+        case .pending: r.isExpired(.now) ? String(localized: "Sans réponse") : String(localized: "En attente")
+        case .approved: String(localized: "Acceptée")
+        case .denied: String(localized: "Refusée")
+        case .expired: String(localized: "Sans réponse")
+        case .cancelled: String(localized: "Annulée")
         }
     }
 }
@@ -344,7 +344,7 @@ struct InviteForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            TextField("Son prénom", text: $name, prompt: Text("Son prénom").foregroundStyle(.white.opacity(0.7)))
+            TextField("Son prénom", text: $name, prompt: Text(String(localized: "Son prénom")).foregroundStyle(.white.opacity(0.7)))
                 .textContentType(.givenName).font(.title3)
                 .focused($focus).submitLabel(.send).onSubmit(add)
                 .padding(16).frame(minHeight: 56)
@@ -364,7 +364,7 @@ struct InviteForm: View {
                 Label(problem, systemImage: "exclamationmark.circle.fill").font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(hex: 0xFFC9C9))
             }
-            Button(adding ? "Un instant…" : trimmed.isEmpty ? "Inviter" : "Inviter \(trimmed)", action: add)
+            Button(adding ? String(localized: "Un instant…") : trimmed.isEmpty ? String(localized: "Inviter") : String(localized: "Inviter \(trimmed)"), action: add)
                 .buttonStyle(BigButton())
                 .disabled(adding || trimmed.isEmpty)
             Text("Il pourra répondre à tes demandes 30 minutes après avoir accepté.")

@@ -149,7 +149,7 @@ enum PauseDuration: CaseIterable, Identifiable {
         case .quarter: "15 min"
         case .half: "30 min"
         case .hour: "1 h"
-        case .midnight: "Ce soir"
+        case .midnight: String(localized: "Ce soir")
         }
     }
 
@@ -213,7 +213,7 @@ struct Dial: View {
             }
             .accessibilityElement()
             .accessibilityLabel("Durée de la pause")
-            .accessibilityValue(length == .midnight ? "Ce soir, jusqu'à minuit" : length.label)
+            .accessibilityValue(length == .midnight ? String(localized: "Ce soir, jusqu'à minuit") : length.label)
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: step(1)
@@ -245,7 +245,7 @@ struct Dial: View {
         case .quarter: "15"
         case .half: "30"
         case .hour: "1"
-        case .midnight: "Ce soir"
+        case .midnight: String(localized: "Ce soir")
         }
     }
 
@@ -253,7 +253,7 @@ struct Dial: View {
         switch length {
         case .quarter, .half: "minutes"
         case .hour: "heure"
-        case .midnight: "jusqu'à minuit"
+        case .midnight: String(localized: "jusqu'à minuit")
         }
     }
 

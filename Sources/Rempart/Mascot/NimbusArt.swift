@@ -13,11 +13,11 @@ enum MascotMood: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .calm: "Protégé"
-        case .pause: "En pause"
-        case .waiting: "En attente"
-        case .blocked: "Bloqué"
-        case .broken: "À réparer"
+        case .calm: String(localized: "Protégé")
+        case .pause: String(localized: "En pause")
+        case .waiting: String(localized: "En attente")
+        case .blocked: String(localized: "Bloqué")
+        case .broken: String(localized: "À réparer")
         }
     }
 }

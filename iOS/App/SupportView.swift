@@ -34,8 +34,8 @@ struct SupportView: View {
     private var choices: some View {
         ScrollView {
             VStack(spacing: 14) {
-                Text("Offre un nuage à Nimbus".tied).font(.title.bold()).accessibilityAddTraits(.isHeader)
-                Text("L'app est gratuite et complète. Un don ne débloque rien : c'est juste un merci.".tied)
+                Text(String(localized: "Offre un nuage à Nimbus").tied).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text(String(localized: "L'app est gratuite et complète. Un don ne débloque rien : c'est juste un merci.").tied)
                     .opacity(0.9)
                 switch tips.phase {
                 case .loading: ProgressView("Chargement des montants…").padding(.top, 20)
@@ -153,7 +153,7 @@ struct SupportView: View {
         VStack(spacing: 6) {
             Label("Tu contribues chaque mois. Merci !", systemImage: "heart.fill").font(.headline)
             if let end = plan.end {
-                let day = end.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_CA")))
+                let day = end.formatted(.dateTime.day().month(.wide))
                 Text(plan.renews ? "Prochain paiement le \(day)." : "Annulée. Elle prend fin le \(day), sans autre paiement.")
                     .font(.subheadline).opacity(0.9)
             }
@@ -178,7 +178,7 @@ struct SupportView: View {
     private func bar(_ p: Product) -> some View {
         VStack(spacing: 8) {
             if let note = tips.note { Label(note, systemImage: "info.circle.fill").font(.subheadline) }
-            Button(tips.buying ? "Un instant…" : "Offrir \(p.displayPrice)\(everyMonth ? " par mois" : "")") { Task { await tips.buy(p) } }
+            Button(tips.buying ? String(localized: "Un instant…") : everyMonth ? String(localized: "Offrir \(p.displayPrice) par mois") : String(localized: "Offrir \(p.displayPrice)")) { Task { await tips.buy(p) } }
                 .buttonStyle(BigButton()).disabled(tips.buying)
             Text(everyMonth
                  ? "\(p.displayPrice) par mois, plus taxes s'il y a lieu. Renouvelé chaque mois par Apple, jusqu'à ce que tu annules."

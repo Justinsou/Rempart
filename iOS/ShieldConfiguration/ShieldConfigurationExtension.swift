@@ -23,9 +23,9 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
             backgroundBlurStyle: .systemUltraThinMaterialLight,
             backgroundColor: UIColor(red: 0.97, green: 0.96, blue: 1, alpha: 1),
             icon: NimbusArt.portrait(.calm, pixels: 300),
-            title: .init(text: "Pas maintenant", color: ink),
-            subtitle: .init(text: "\(name ?? (site ? "Ce site" : "Cette app")) est fermé pour l'instant.", color: ink.withAlphaComponent(0.75)),
-            primaryButtonLabel: .init(text: site ? "Quitter le site" : name.map { "Quitter \($0)" } ?? "Quitter l'app", color: .white),
+            title: .init(text: String(localized: "Pas maintenant"), color: ink),
+            subtitle: .init(text: name.map { String(localized: "\($0) est fermé pour l'instant.") } ?? (site ? String(localized: "Ce site est fermé pour l'instant.") : String(localized: "Cette app est fermée pour l'instant.")), color: ink.withAlphaComponent(0.75)),
+            primaryButtonLabel: .init(text: site ? String(localized: "Quitter le site") : name.map { String(localized: "Quitter \($0)") } ?? String(localized: "Quitter l'app"), color: .white),
             primaryButtonBackgroundColor: ink)
     }
 }

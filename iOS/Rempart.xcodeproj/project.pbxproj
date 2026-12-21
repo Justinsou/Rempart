@@ -638,7 +638,7 @@
 			"compatibilityVersion" = "Xcode 16.0";
 			"developmentRegion" = "fr";
 			"hasScannedForEncodings" = "0";
-			"knownRegions" = ("fr", "Base");
+			"knownRegions" = ("fr", "en", "Base");
 			"mainGroup" = "FAD58DE7366495DB4650CFEF";
 			"preferredProjectObjectVersion" = "77";
 			"productRefGroup" = "86024CAD1E83101D97359D73";

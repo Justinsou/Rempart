@@ -58,11 +58,11 @@ final class TipStore: ObservableObject {
         note = nil
         defer { buying = false }
         do { try await StoreKit.AppStore.sync() } catch StoreKitError.userCancelled { return } catch {
-            note = "Apple ne répond pas. Réessaie plus tard."
+            note = String(localized: "Apple ne répond pas. Réessaie plus tard.")
             return
         }
         await refreshPlan()
-        if plan == nil { note = "Aucune contribution mensuelle en cours." } else { SupportState.shared.thank() }
+        if plan == nil { note = String(localized: "Aucune contribution mensuelle en cours.") } else { SupportState.shared.thank() }
     }
 
     func buy(_ product: Product) async {
@@ -73,12 +73,12 @@ final class TipStore: ObservableObject {
         do {
             switch try await product.purchase() {
             case .success(let result):
-                if await !settle(result, bought: true) { note = "Apple n'a pas pu confirmer le paiement." }
-            case .pending: note = "Ta contribution attend une approbation. Rien d'autre à faire."
+                if await !settle(result, bought: true) { note = String(localized: "Apple n'a pas pu confirmer le paiement.") }
+            case .pending: note = String(localized: "Ta contribution attend une approbation. Rien d'autre à faire.")
             case .userCancelled: break
             @unknown default: break
             }
-        } catch { note = "Le paiement n'a pas abouti. Vérifie ta connexion, puis réessaie." }
+        } catch { note = String(localized: "Le paiement n'a pas abouti. Vérifie ta connexion, puis réessaie.") }
     }
 
     /// Un nouveau passage dans l'écran repart de zéro.

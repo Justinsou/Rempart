@@ -25,20 +25,20 @@ struct CloudError: LocalizedError {
     var reason = ""
     init(_ message: String) { errorDescription = message }
 
-    static let offline = CloudError("Pas de connexion au serveur. Vérifie ton accès à Internet, puis réessaie.")
+    static let offline = CloudError(String(localized: "Pas de connexion au serveur. Vérifie ton accès à Internet, puis réessaie."))
 
     /// Les codes de Firebase, en phrases.
     static func auth(_ code: String) -> CloudError {
         switch code.components(separatedBy: " ").first ?? code {
-        case "EMAIL_EXISTS": CloudError("Un compte existe déjà avec ce courriel. Choisis « J'ai déjà un compte ».")
-        case "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS": CloudError("Courriel ou mot de passe incorrect.")
-        case "INVALID_EMAIL": CloudError("Ce courriel n'est pas valide.")
-        case "WEAK_PASSWORD": CloudError("Choisis un mot de passe d'au moins 8 caractères.")
-        case "TOO_MANY_ATTEMPTS_TRY_LATER": CloudError("Trop d'essais. Attends quelques minutes, puis réessaie.")
-        case "USER_DISABLED": CloudError("Ce compte est désactivé.")
+        case "EMAIL_EXISTS": CloudError(String(localized: "Un compte existe déjà avec ce courriel. Choisis « J'ai déjà un compte »."))
+        case "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS": CloudError(String(localized: "Courriel ou mot de passe incorrect."))
+        case "INVALID_EMAIL": CloudError(String(localized: "Ce courriel n'est pas valide."))
+        case "WEAK_PASSWORD": CloudError(String(localized: "Choisis un mot de passe d'au moins 8 caractères."))
+        case "TOO_MANY_ATTEMPTS_TRY_LATER": CloudError(String(localized: "Trop d'essais. Attends quelques minutes, puis réessaie."))
+        case "USER_DISABLED": CloudError(String(localized: "Ce compte est désactivé."))
         case "TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN", "USER_NOT_FOUND", "CREDENTIAL_TOO_OLD_LOGIN_AGAIN":
-            CloudError("Ta session a expiré. Reconnecte-toi.")
-        default: CloudError("Le serveur a refusé : \(code)")
+            CloudError(String(localized: "Ta session a expiré. Reconnecte-toi."))
+        default: CloudError(String(localized: "Le serveur a refusé : \(code)"))
         }
     }
 }
@@ -148,7 +148,7 @@ actor CloudAccount {
     /// Jeton d'une heure, renouvelé au besoin.
     func token() async throws -> String {
         if let t = idToken, t.expires > .now.addingTimeInterval(60) { return t.value }
-        guard let s = session else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        guard let s = session else { throw CloudError(String(localized: "Connecte-toi d'abord à ton compte.")) }
         var req = URLRequest(url: URL(string: "https://securetoken.googleapis.com/v1/token?key=\(CloudConfig.apiKey)")!)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
@@ -165,7 +165,7 @@ actor CloudAccount {
 
     private func store(_ r: [String: Any], name: String) throws -> Session {
         guard let uid = r["localId"] as? String, let refresh = r["refreshToken"] as? String,
-              let id = r["idToken"] as? String else { throw CloudError("Réponse inattendue du serveur.") }
+              let id = r["idToken"] as? String else { throw CloudError(String(localized: "Réponse inattendue du serveur.")) }
         idToken = (id, .now.addingTimeInterval(Double(r["expiresIn"] as? String ?? "3600") ?? 3600))
         let s = Session(uid: uid, email: r["email"] as? String ?? "", name: name, refreshToken: refresh)
         session = s
@@ -182,7 +182,7 @@ actor CloudAccount {
     }
 
     static func send(_ req: URLRequest) async throws -> [String: Any] {
-        guard CloudConfig.isReady else { throw CloudError("Le serveur n'est pas configuré dans cette version.") }
+        guard CloudConfig.isReady else { throw CloudError(String(localized: "Le serveur n'est pas configuré dans cette version.")) }
         let (data, response): (Data, URLResponse)
         do { (data, response) = try await URLSession.shared.data(for: req) } catch { throw CloudError.offline }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
@@ -334,12 +334,12 @@ struct CloudGateway: PauseGateway {
     }
 
     func send(_ request: PauseRequest) async throws {
-        guard let session = await CloudAccount.shared.current() else { throw CloudError("Connecte-toi d'abord à ton compte.") }
+        guard let session = await CloudAccount.shared.current() else { throw CloudError(String(localized: "Connecte-toi d'abord à ton compte.")) }
         let token = try await CloudAccount.shared.token()
         var uids: [String] = []
         for c in request.contacts {
             guard let uid = try await Firestore.get("invites/\(c.id.uuidString)", token: token)?["contactUid"] as? String else {
-                throw CloudError("\(c.name) n'a pas encore ouvert son invitation.")
+                throw CloudError(String(localized: "\(c.name) n'a pas encore ouvert son invitation."))
             }
             uids.append(uid)
         }
@@ -349,7 +349,7 @@ struct CloudGateway: PauseGateway {
                 "inviteIds": request.contacts.map(\.id.uuidString), "contactUids": uids, "status": "pending",
             ], serverTime: ["created"], mustExist: false, token: token)
         } catch let e as CloudError where e.reason == "PERMISSION_DENIED" {
-            throw CloudError("Le serveur a refusé la demande. Un proche ajouté il y a moins de 30 minutes ne peut pas encore la recevoir.")
+            throw CloudError(String(localized: "Le serveur a refusé la demande. Un proche ajouté il y a moins de 30 minutes ne peut pas encore la recevoir."))
         }
     }
 
@@ -383,7 +383,7 @@ struct CloudGateway: PauseGateway {
     /// Dépose la session chiffrée pour le Mac. Elle n'est lisible que 10 minutes, et seulement avec la clé du code QR.
     func sendLink(_ link: MacLink, session: Data) async throws {
         let token = try await CloudAccount.shared.token()
-        guard let box = link.seal(session) else { throw CloudError("Le chiffrement a échoué.") }
+        guard let box = link.seal(session) else { throw CloudError(String(localized: "Le chiffrement a échoué.")) }
         guard let uid = await CloudAccount.shared.current()?.uid else { return }
         try await Firestore.write("pairings/\(link.id)", ["owner": uid, "box": box], serverTime: ["created"], mustExist: false, token: token)
     }

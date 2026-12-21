@@ -31,9 +31,9 @@ struct UnlockView: View {
     var body: some View {
         Group {
             if items.isEmpty {
-                empty("Rien à débloquer", "Tu n'as encore rien bloqué.", "Choisir quoi bloquer") { router.tab = .blocks }
+                empty(String(localized: "Rien à débloquer"), String(localized: "Tu n'as encore rien bloqué."), String(localized: "Choisir quoi bloquer")) { router.tab = .blocks }
             } else if contacts.isEmpty {
-                empty("Ajoute d'abord un proche", "Seul un proche peut t'accorder une pause.", "Ajouter un proche") {
+                empty(String(localized: "Ajoute d'abord un proche"), String(localized: "Seul un proche peut t'accorder une pause."), String(localized: "Ajouter un proche")) {
                     router.tab = .circle
                 }
             } else {
@@ -79,7 +79,7 @@ struct UnlockView: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Quoi débloquer ?")
+            SectionTitle(String(localized: "Quoi débloquer ?"))
             FlowLayout(spacing: 8) {
                 ForEach(items, id: \.key) { item in
                     let on = selected.contains(item.key)
@@ -93,12 +93,12 @@ struct UnlockView: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Combien de temps ?")
+            SectionTitle(String(localized: "Combien de temps ?"))
             Dial(length: $length)
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Demander à")
+            SectionTitle(String(localized: "Demander à"))
             VStack(spacing: 8) {
                 ForEach(contacts) { c in
                     ContactChoice(contact: c, selected: c.id == target?.id) { contactID = c.id }
@@ -108,7 +108,7 @@ struct UnlockView: View {
 
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle("Pourquoi ?")
-            ReasonBox(text: $message, placeholder: "Ex. : soirée film avec des amis, je peux avoir Apple TV ?")
+            ReasonBox(text: $message, placeholder: String(localized: "Ex. : soirée film avec des amis, je peux avoir Apple TV ?"))
                 .accessibilityLabel("Pourquoi cette pause ?")
                 .accessibilityHint("Obligatoire. \(target?.name ?? "Ton proche") lira cette phrase.")
             Text("\(target?.name ?? "Ton proche") lira cette phrase.").font(.caption).faded()
@@ -155,7 +155,7 @@ struct UnlockView: View {
         let expires = r.created.addingTimeInterval(RulesStore.requestLifetime)
         VStack(spacing: 10) {
             Nimbus(mood: .waiting, size: 150)
-            Text("Demande envoyée à \(r.contactName)".tied).font(.system(size: 24, weight: .semibold))
+            Text(String(localized: "Demande envoyée à \(r.contactName)").tied).font(.system(size: 24, weight: .semibold))
                 .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
             Text("\(r.items.map(store.name(for:)).joined(separator: ", ")) · \(ApprovalService.format(r.minutes)) · « \(r.message) »")
                 .multilineTextAlignment(.center).faded()
@@ -231,11 +231,11 @@ struct UnlockView: View {
             EmptyView()
         default:
             VStack(spacing: 8) {
-                Button(sending ? "Envoi…" : target.map { "Demander à \($0.name)" } ?? "Demander une pause", action: send)
+                Button(sending ? "Envoi…" : target.map { String(localized: "Demander à \($0.name)") } ?? String(localized: "Demander une pause"), action: send)
                     .buttonStyle(BigButton())
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(sending || missing != nil)
-                Text(problem ?? missing ?? "⌘↩ pour envoyer").font(.caption).faded().multilineTextAlignment(.center)
+                Text(problem ?? missing ?? String(localized: "⌘↩ pour envoyer")).font(.caption).faded().multilineTextAlignment(.center)
             }
             .bar()
         }
@@ -243,9 +243,9 @@ struct UnlockView: View {
 
     /// Ce qui manque pour envoyer, dit en clair sous le bouton.
     private var missing: String? {
-        if chosen.isEmpty { return "Choisis ce que tu veux débloquer." }
-        if target == nil { return "Choisis un proche." }
-        return reason.isEmpty ? "Écris pourquoi pour envoyer la demande." : nil
+        if chosen.isEmpty { return String(localized: "Choisis ce que tu veux débloquer.") }
+        if target == nil { return String(localized: "Choisis un proche.") }
+        return reason.isEmpty ? String(localized: "Écris pourquoi pour envoyer la demande.") : nil
     }
 
     private func send() {
@@ -273,9 +273,9 @@ struct UnlockView: View {
     private func handle(_ result: SendResult, _ c: TrustedContact) {
         switch result {
         case .sent: problem = nil
-        case .draft: feedback = "Un brouillon est ouvert dans Messages : envoie-le à \(c.name)."
-        case .failed: problem = "Le message n'est pas parti. Vérifie les coordonnées de \(c.name) et l'autorisation Automatisation > Messages."
-        case .alreadyPending: problem = "Une demande attend déjà la réponse de \(c.name)."
+        case .draft: feedback = String(localized: "Un brouillon est ouvert dans Messages : envoie-le à \(c.name).")
+        case .failed: problem = String(localized: "Le message n'est pas parti. Vérifie les coordonnées de \(c.name) et l'autorisation Automatisation > Messages.")
+        case .alreadyPending: problem = String(localized: "Une demande attend déjà la réponse de \(c.name).")
         }
     }
 

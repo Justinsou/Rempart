@@ -15,7 +15,7 @@ struct SupportSheet: View {
     @State private var opened = false
 
     var body: some View {
-        SheetFrame(title: "", height: 500, close: "Fermer") {
+        SheetFrame(title: "", height: 500, close: String(localized: "Fermer")) {
             VStack(spacing: 12) {
                 // Trois nuages, du plus petit au plus grand : on choisit le montant sur la page.
                 HStack(alignment: .bottom, spacing: 14) {
@@ -24,7 +24,7 @@ struct SupportSheet: View {
                     Nimbus(mood: .waiting, size: 76)
                 }
                 .accessibilityHidden(true)
-                Text(opened ? "Merci !" : "Offre un nuage à Nimbus".tied)
+                Text(opened ? String(localized: "Merci !") : String(localized: "Offre un nuage à Nimbus").tied)
                     .font(.system(size: 26, weight: .bold)).accessibilityAddTraits(.isHeader)
                 Text(opened ? "La page s'est ouverte dans ton navigateur. Tu peux fermer cette fenêtre."
                      : "L'app est gratuite et complète. Une contribution ne débloque rien : c'est juste un merci. Une fois ou chaque mois, tu choisis.")

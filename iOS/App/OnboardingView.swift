@@ -42,14 +42,14 @@ struct OnboardingView: View {
         page(back: false) {
             NimbusView(mood: .calm, size: 200)
             VStack(alignment: .leading, spacing: 10) {
-                pact("hand.tap.fill", "Tu choisis.")
-                pact("person.fill.checkmark", "Un proche décide.")
-                pact("lock.fill", "Ça se referme seul.")
+                pact("hand.tap.fill", String(localized: "Tu choisis."))
+                pact("person.fill.checkmark", String(localized: "Un proche décide."))
+                pact("lock.fill", String(localized: "Ça se referme seul."))
             }
             .font(.title2.bold())
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Text("\(AppInfo.name) ferme les apps qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'une personne de confiance.".tied)
+            Text(String(localized: "\(AppInfo.name) ferme les apps qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'une personne de confiance.").tied)
                 .multilineTextAlignment(.center).opacity(0.9)
         } bottom: {
             Button("Commencer") { go(1) }.buttonStyle(BigButton())
@@ -68,18 +68,18 @@ struct OnboardingView: View {
     private var access: some View {
         page {
             NimbusView(mood: .waiting, size: 150)
-            Text(refused ? "iOS n'a pas donné l'accès" : "iOS va te demander l'accès").bigTitle()
-            Text(refused ? "Sans lui, rien ne peut être bloqué. Réessaie, puis touche « Continuer » dans la fenêtre d'Apple.".tied
-                 : "C'est iOS qui ferme les apps. Dans la fenêtre qui s'ouvre, touche « Continuer », puis entre ton code.".tied)
+            Text(refused ? String(localized: "iOS n'a pas donné l'accès") : String(localized: "iOS va te demander l'accès")).bigTitle()
+            Text(refused ? String(localized: "Sans lui, rien ne peut être bloqué. Réessaie, puis touche « Continuer » dans la fenêtre d'Apple.").tied
+                 : String(localized: "C'est iOS qui ferme les apps. Dans la fenêtre qui s'ouvre, touche « Continuer », puis entre ton code.").tied)
                 .multilineTextAlignment(.center).opacity(0.9)
             VStack(alignment: .leading, spacing: 10) {
-                pact("iphone", "Ta liste reste sur ton iPhone")
-                pact("eye.slash.fill", "Je ne vois pas ce que tu fais dans tes apps")
+                pact("iphone", String(localized: "Ta liste reste sur ton iPhone"))
+                pact("eye.slash.fill", String(localized: "Je ne vois pas ce que tu fais dans tes apps"))
             }
             .padding(16)
             .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         } bottom: {
-            Button(refused ? "Réessayer" : "J'ai compris") {
+            Button(refused ? String(localized: "Réessayer") : String(localized: "J'ai compris")) {
                 Task {
                     await store.authorize()
                     if store.authorized { refused = false; go(2) } else { Motion.run { refused = true } }
@@ -107,7 +107,7 @@ struct OnboardingView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     Button("Continuer") { go(3) }.buttonStyle(BigButton()).disabled(store.blockedCount == 0)
-                    footnote(store.blockedCount == 0 ? "Choisis au moins une app ou un site." : nil)
+                    footnote(store.blockedCount == 0 ? String(localized: "Choisis au moins une app ou un site.") : nil)
                 }
                 .bottomBar()
             }
@@ -127,7 +127,7 @@ struct OnboardingView: View {
                     Avatar(name: c.name, size: 48, ring: c.ring)
                     VStack(alignment: .leading) {
                         Text(c.name).font(.headline)
-                        Text(c.joined ? "Ajouté" : "Invitation envoyée").font(.subheadline).note()
+                        Text(c.joined ? String(localized: "Ajouté") : String(localized: "Invitation envoyée")).font(.subheadline).note()
                     }
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading)
@@ -144,21 +144,21 @@ struct OnboardingView: View {
     // MARK: 5 · La promesse
 
     private var promise: some View {
-        let name = store.data.contacts.first?.name ?? "ton proche"
+        let name = store.data.contacts.first?.name ?? String(localized: "ton proche")
         return page(alignment: .leading) {
             Text("Ta promesse").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 14) {
-                pact("lock.fill", "\(blockedSummary) \(store.blockedCount > 1 ? "seront fermés" : "sera fermé").")
-                pact("person.fill.checkmark", "Pour une pause, tu la demandes à \(name).")
-                pact("hourglass", "À la fin, tout se referme seul.")
+                pact("lock.fill", store.blockedCount > 1 ? String(localized: "\(blockedSummary) seront fermés.") : String(localized: "\(blockedSummary) sera fermé."))
+                pact("person.fill.checkmark", String(localized: "Pour une pause, tu la demandes à \(name)."))
+                pact("hourglass", String(localized: "À la fin, tout se referme seul."))
             }
             .font(.title3)
         } bottom: {
-            HoldButton(title: "Maintiens pour t'engager") {
+            HoldButton(title: String(localized: "Maintiens pour t'engager")) {
                 store.finishOnboarding()
                 go(5)
             }
-            footnote("Ajouter un blocage restera toujours libre.")
+            footnote(String(localized: "Ajouter un blocage restera toujours libre."))
         }
     }
 
@@ -168,7 +168,7 @@ struct OnboardingView: View {
         page(back: false) {
             NimbusView(mood: .pause, size: 200)
             Text("C'est fermé.").bigTitle()
-            Text(blockedSummary + (store.blockedCount > 1 ? " sont bloqués." : " est bloqué.")).opacity(0.9)
+            Text(store.blockedCount > 1 ? String(localized: "\(blockedSummary) sont bloqués.") : String(localized: "\(blockedSummary) est bloqué.")).opacity(0.9)
             if let c = store.data.contacts.first, !c.joined { Text("\(c.name) a reçu ton invitation.").opacity(0.9) }
         } bottom: {
             Button("Aller à l'accueil", action: finished).buttonStyle(BigButton())
@@ -182,9 +182,9 @@ struct OnboardingView: View {
     private var blockedSummary: String {
         let apps = store.selection.applicationTokens.count + store.selection.categoryTokens.count
         let sites = store.selection.webDomainTokens.count + store.data.sites.count
-        let a = apps == 0 ? nil : "\(apps) app\(apps > 1 ? "s" : "")"
-        let s = sites == 0 ? nil : "\(sites) site\(sites > 1 ? "s" : "")"
-        return [a, s].compactMap { $0 }.joined(separator: " et ").capitalizedFirst
+        let a = apps == 0 ? nil : apps == 1 ? String(localized: "1 app") : String(localized: "\(apps) apps")
+        let s = sites == 0 ? nil : sites == 1 ? String(localized: "1 site") : String(localized: "\(sites) sites")
+        return [a, s].compactMap { $0 }.joined(separator: String(localized: " et ")).capitalizedFirst
     }
 
     @ToolbarContentBuilder private var backButton: some ToolbarContent {
@@ -192,7 +192,7 @@ struct OnboardingView: View {
     }
 
     private func footnote(_ extra: String?) -> some View {
-        Text([extra, "Étape \(step + 1) sur \(Self.total)"].compactMap { $0 }.joined(separator: " · "))
+        Text([extra, String(localized: "Étape \(step + 1) sur \(Self.total)")].compactMap { $0 }.joined(separator: " · "))
             .font(.footnote).note().multilineTextAlignment(.center)
     }
 

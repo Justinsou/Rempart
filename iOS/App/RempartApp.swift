@@ -11,7 +11,6 @@ struct RempartApp: App {
             RootView()
                 .environmentObject(store)
                 .environmentObject(tips)
-                .environment(\.locale, Locale(identifier: "fr_CA"))
                 .preferredColorScheme(.dark)
                 .tint(.white)
                 .alert(AppInfo.name, isPresented: Binding(get: { store.alert != nil }, set: { if !$0 { store.alert = nil } })) {
@@ -66,10 +65,10 @@ struct MainView: View {
         // VoiceOver annonce aussi le changement : la couleur et Nimbus ne se voient pas.
         .onChange(of: mood) { _, new in
             let text: String? = switch new {
-            case .pause: "Pause accordée."
-            case .waiting: "Demande envoyée."
-            case .calm: "Le blocage est en place."
-            case .broken: "Le blocage est inactif."
+            case .pause: String(localized: "Pause accordée.")
+            case .waiting: String(localized: "Demande envoyée.")
+            case .calm: String(localized: "Le blocage est en place.")
+            case .broken: String(localized: "Le blocage est inactif.")
             default: nil
             }
             if let text { AccessibilityNotification.Announcement(text).post() }

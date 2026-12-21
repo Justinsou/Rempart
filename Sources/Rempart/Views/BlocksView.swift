@@ -20,12 +20,12 @@ struct BlocksView: View {
                 }
 
                 HStack(alignment: .top, spacing: 14) {
-                    column("Apps", empty: "Aucune app bloquée", count: store.apps.count) {
+                    column(String(localized: "Apps"), empty: String(localized: "Aucune app bloquée"), count: store.apps.count) {
                         ForEach(store.apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) { app in
                             BlockedAppRow(app: app).transition(Motion.row)
                         }
                     }
-                    column("Sites", empty: "Aucun site bloqué", count: store.sites.count) {
+                    column(String(localized: "Sites"), empty: String(localized: "Aucun site bloqué"), count: store.sites.count) {
                         ForEach(store.sites) { SiteRow(site: $0).transition(Motion.row) }
                     }
                 }
@@ -62,8 +62,8 @@ private struct BlockedAppRow: View {
         let path = InstalledApp.iconPath(bundleID: app.bundleID, stored: app.path)
         let linked = store.linkedSites(app)
         ListRow(title: app.name,
-                subtitle: store.unlockEnd(for: app.key).map { "En pause jusqu'à \(Fmt.time($0))" }
-                    ?? (linked.isEmpty ? nil : "Bloque aussi \(linked.joined(separator: ", "))")) {
+                subtitle: store.unlockEnd(for: app.key).map { String(localized: "En pause jusqu'à \(Fmt.time($0))") }
+                    ?? (linked.isEmpty ? nil : String(localized: "Bloque aussi \(linked.joined(separator: ", "))"))) {
             AppIcon(path: path, size: 28)
         } trailing: {
             RuleButton(key: app.key, name: app.name, listed: true,
@@ -81,7 +81,7 @@ struct SiteRow: View {
         // Noté avant le retrait : « Annuler » remet le site où il était.
         let place = store.sites.firstIndex { $0.domain == site.domain }
         ListRow(title: site.domain,
-                subtitle: store.unlockEnd(for: site.key).map { "En pause jusqu'à \(Fmt.time($0))" }) {
+                subtitle: store.unlockEnd(for: site.key).map { String(localized: "En pause jusqu'à \(Fmt.time($0))") }) {
             SiteLogo(domain: site.domain, size: 30)
         } trailing: {
             RuleButton(key: site.key, name: site.domain, listed: true,
@@ -124,7 +124,7 @@ struct AddSheet: View {
     }
 
     var body: some View {
-        SheetFrame(title: "Bloquer", height: 560) {
+        SheetFrame(title: String(localized: "Bloquer"), height: 560) {
             VStack(spacing: 12) {
                 Picker("Type", selection: $kind) {
                     Text("Apps").tag(Kind.apps)
@@ -240,7 +240,7 @@ struct AddSiteField: View {
     /// Entrée ou « Bloquer » : le premier choix proposé.
     private func submit() {
         guard let first = results.first else {
-            error = "Je ne trouve pas ce site. Essaie son nom."
+            error = String(localized: "Je ne trouve pas ce site. Essaie son nom.")
             return
         }
         ask(first)

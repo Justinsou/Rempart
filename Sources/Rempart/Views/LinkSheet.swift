@@ -6,7 +6,7 @@ struct LinkSheet: View {
     @ObservedObject private var link = AccountLink.shared
 
     var body: some View {
-        SheetFrame(title: "Relier à mon iPhone", height: 520) {
+        SheetFrame(title: String(localized: "Relier à mon iPhone"), height: 520) {
             VStack(spacing: 16) {
                 if let s = link.session {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 44)).accessibilityHidden(true)

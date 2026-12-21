@@ -1,0 +1,10 @@
+/* Immerseal pour iPhone (ShieldConfiguration), en anglais.
+   Clé : le texte français du code. Valeur : la traduction anglaise. */
+
+"%@ est fermé pour l'instant." = "%@ is closed for now.";
+"Ce site est fermé pour l'instant." = "This site is closed for now.";
+"Cette app est fermée pour l'instant." = "This app is closed for now.";
+"Pas maintenant" = "Not now";
+"Quitter %@" = "Quit %@";
+"Quitter l'app" = "Quit the app";
+"Quitter le site" = "Leave the site";

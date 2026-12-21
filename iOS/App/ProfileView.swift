@@ -29,7 +29,7 @@ struct ProfileView: View {
 
                 Section {
                     Button { linking = true } label: {
-                        HStack { TileLabel("Relier un autre appareil", icon: "laptopcomputer.and.iphone", color: 0x2F8CF0); Spacer(); Chevron() }
+                        HStack { TileLabel(String(localized: "Relier un autre appareil"), icon: "laptopcomputer.and.iphone", color: 0x2F8CF0); Spacer(); Chevron() }
                     }
                 }.rowGlass()
 
@@ -39,7 +39,7 @@ struct ProfileView: View {
                 }.rowGlass()
 
                 Section {
-                    Button(deleting ? "Suppression…" : "Supprimer mon compte", role: .destructive) { confirmDelete = true }
+                    Button(deleting ? String(localized: "Suppression…") : String(localized: "Supprimer mon compte"), role: .destructive) { confirmDelete = true }
                         .frame(maxWidth: .infinity).disabled(deleting)
                 } footer: {
                     Text("Efface ton prénom, ton courriel, tes invitations et tes demandes sur le serveur. Tes blocages restent sur cet iPhone.").note()
@@ -74,7 +74,7 @@ struct ProfileView: View {
                 NimbusView(mood: store.mood(.now), size: 48).accessibilityHidden(true)
             }
             Spacer(minLength: 24)
-            Text(session.name.isEmpty ? "Toi" : session.name).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(session.name.isEmpty ? String(localized: "Toi") : session.name).font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.6)
             Text("\(store.data.contacts.filter { $0.leaving == nil }.count) proche\(store.data.contacts.count > 1 ? "s" : "") · \(store.blockedCount) blocage\(store.blockedCount > 1 ? "s" : "")")
                 .font(.subheadline).opacity(0.75)
             if support.invite.thanked != nil { SupportBadge().padding(.top, 10) }
@@ -98,7 +98,7 @@ struct ProfileView: View {
         switch s.provider {
         case "apple.com": "Apple"
         case "google.com": "Google"
-        default: "Courriel"
+        default: String(localized: "Courriel")
         }
     }
 }

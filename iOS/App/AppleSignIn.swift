@@ -18,7 +18,7 @@ struct AppleButton: View {
             case .success(let auth):
                 guard let credential = auth.credential as? ASAuthorizationAppleIDCredential,
                       let data = credential.identityToken, let token = String(data: data, encoding: .utf8) else {
-                    return onError("Apple n'a pas renvoyé d'identifiant. Réessaie.")
+                    return onError(String(localized: "Apple n'a pas renvoyé d'identifiant. Réessaie."))
                 }
                 let raw = nonce
                 Task {
@@ -67,7 +67,7 @@ final class AppleReauth: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         let code = (authorization.credential as? ASAuthorizationAppleIDCredential)?.authorizationCode.flatMap { String(data: $0, encoding: .utf8) }
         Task { @MainActor in
-            if let code { continuation?.resume(returning: code) } else { continuation?.resume(throwing: CloudError("Apple n'a pas confirmé.")) }
+            if let code { continuation?.resume(returning: code) } else { continuation?.resume(throwing: CloudError(String(localized: "Apple n'a pas confirmé."))) }
             continuation = nil
         }
     }
@@ -132,7 +132,7 @@ final class GoogleAuth: NSObject, ASWebAuthenticationPresentationContextProvidin
         guard let callback, let fragment = URLComponents(string: "x:?" + (callback.fragment ?? ""))?.queryItems else { return nil }
         guard fragment.first(where: { $0.name == "state" })?.value == state,
               let token = fragment.first(where: { $0.name == "id_token" })?.value else {
-            throw CloudError("Google n'a pas renvoyé d'identifiant. Réessaie.")
+            throw CloudError(String(localized: "Google n'a pas renvoyé d'identifiant. Réessaie."))
         }
         return token
     }

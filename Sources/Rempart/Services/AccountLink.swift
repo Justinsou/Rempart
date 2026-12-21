@@ -44,7 +44,7 @@ final class AccountLink: ObservableObject {
                     return
                 }
             }
-            await MainActor.run { if self?.pending != nil { self?.pending = nil; self?.problem = "Le code a expiré. Affiche-en un nouveau." } }
+            await MainActor.run { if self?.pending != nil { self?.pending = nil; self?.problem = String(localized: "Le code a expiré. Affiche-en un nouveau.") } }
         }
     }
 
@@ -64,7 +64,7 @@ final class AccountLink: ObservableObject {
         guard let sealed = Data(base64Encoded: box), let s = try? AES.GCM.SealedBox(combined: sealed),
               let plain = try? AES.GCM.open(s, using: key), let session = try? JSONDecoder().decode(Session.self, from: plain) else {
             pending = nil
-            problem = "Le code reçu est illisible. Réessaie."
+            problem = String(localized: "Le code reçu est illisible. Réessaie.")
             return
         }
         self.session = session

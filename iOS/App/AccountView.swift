@@ -7,14 +7,16 @@ struct AccountSheet: View {
 
         var title: String {
             switch self {
-            case .invite(let name): name.isEmpty ? "Un compte pour inviter ton proche" : "Un compte pour inviter \(name)"
-            case .linkMac: "Un compte pour relier ton Mac"
-            case .existing: "Retrouve ton compte"
+            case .invite(let name): name.isEmpty ? String(localized: "Un compte pour inviter ton proche") : String(localized: "Un compte pour inviter \(name)")
+            case .linkMac: String(localized: "Un compte pour relier ton Mac")
+            case .existing: String(localized: "Retrouve ton compte")
             }
         }
+        /// Vrai quand on connaît le prénom du proche invité.
+        var isInvite: Bool { if case .invite(let name) = self { return !name.isEmpty }; return false }
         var contact: String {
             if case .invite(let name) = self, !name.isEmpty { return name }
-            return "Tes proches"
+            return String(localized: "Tes proches")
         }
     }
 
@@ -80,9 +82,10 @@ struct AccountSheet: View {
             Text(reason == .existing ? "Connecte-toi pour retrouver tes proches sur ce nouvel iPhone."
                  : "Il relie tes demandes aux réponses de tes proches. Rien d'autre.").note()
             VStack(alignment: .leading, spacing: 10) {
-                promise("lock.iphone", "Tes blocages restent sur ton iPhone")
-                promise("eye.slash", "\(reason.contact) \(reason.contact == "Tes proches" ? "voient" : "voit") ton prénom, jamais ton courriel")
-                promise("trash", "Tu peux tout supprimer dans ton profil")
+                promise("lock.iphone", String(localized: "Tes blocages restent sur ton iPhone"))
+                promise("eye.slash", reason.isInvite ? String(localized: "\(reason.contact) voit ton prénom, jamais ton courriel")
+                         : String(localized: "Tes proches voient ton prénom, jamais ton courriel"))
+                promise("trash", String(localized: "Tu peux tout supprimer dans ton profil"))
             }
             .padding(.vertical, 4)
             VStack(spacing: 10) {
@@ -97,9 +100,9 @@ struct AccountSheet: View {
 
     private var emailStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("Ton courriel")
+            title(String(localized: "Ton courriel"))
             Text("Ensuite, ton mot de passe. Pas de compte ? On le crée.").note()
-            field("Courriel", text: $email, as: .email)
+            field(String(localized: "Courriel"), text: $email, as: .email)
                 .textContentType(.username).keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.next).onSubmit { if validEmail { go(.password) } }
@@ -111,12 +114,12 @@ struct AccountSheet: View {
     /// On tente la connexion. Firebase ne dit pas si le courriel existe : en cas d'échec, on propose de créer le compte.
     private var passwordStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("Ton mot de passe")
+            title(String(localized: "Ton mot de passe"))
             Text(email).note()
             SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.white.opacity(0.7)))
                 .textContentType(.password).focused($focus, equals: .password).submitLabel(.go).onSubmit(signIn)
                 .modifier(FieldBox(focused: focus == .password))
-            Button(working ? "Un instant…" : "Me connecter", action: signIn).buttonStyle(BigButton())
+            Button(working ? String(localized: "Un instant…") : String(localized: "Me connecter"), action: signIn).buttonStyle(BigButton())
                 .disabled(working || password.isEmpty)
             HStack {
                 Button("Mot de passe oublié ?", action: reset).disabled(working)
@@ -132,7 +135,7 @@ struct AccountSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             title("Bienvenue !")
             Text("Nouveau compte pour \(email).").note()
-            field("Ton prénom", text: $name, as: .name).textContentType(.givenName)
+            field(String(localized: "Ton prénom"), text: $name, as: .name).textContentType(.givenName)
                 .submitLabel(.next).onSubmit { focus = .password }
             SecureField("Mot de passe", text: $password, prompt: Text("Mot de passe").foregroundStyle(.white.opacity(0.7)))
                 .textContentType(.newPassword).focused($focus, equals: .password).submitLabel(.go).onSubmit(signUp)
@@ -144,7 +147,7 @@ struct AccountSheet: View {
             if !name.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text("Tes proches verront « \(name.trimmingCharacters(in: .whitespaces)) » dans tes demandes.").font(.footnote).note()
             }
-            Button(working ? "Un instant…" : "Créer mon compte", action: signUp).buttonStyle(BigButton())
+            Button(working ? String(localized: "Un instant…") : String(localized: "Créer mon compte"), action: signUp).buttonStyle(BigButton())
                 .disabled(working || password.count < 8 || name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .onAppear { focus = .name }
@@ -153,10 +156,10 @@ struct AccountSheet: View {
     /// Apple peut cacher le prénom : on le demande une fois.
     private var nameStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("Ton prénom")
+            title(String(localized: "Ton prénom"))
             Text("Tes proches le verront dans tes invitations et tes demandes.").note()
-            field("Ton prénom", text: $name, as: .name).textContentType(.givenName).submitLabel(.done).onSubmit(saveName)
-            Button(working ? "Un instant…" : "Enregistrer", action: saveName).buttonStyle(BigButton())
+            field(String(localized: "Ton prénom"), text: $name, as: .name).textContentType(.givenName).submitLabel(.done).onSubmit(saveName)
+            Button(working ? String(localized: "Un instant…") : String(localized: "Enregistrer"), action: saveName).buttonStyle(BigButton())
                 .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .onAppear { focus = .name }
@@ -200,7 +203,7 @@ struct AccountSheet: View {
     private func reset() {
         run {
             try await store.resetPassword(email: email)
-            notice = "Si ce courriel a un compte, un lien pour changer le mot de passe vient d'être envoyé."
+            notice = String(localized: "Si ce courriel a un compte, un lien pour changer le mot de passe vient d'être envoyé.")
         }
     }
 }
