@@ -58,13 +58,7 @@ struct PauseView: View {
         Text("Un proche accepte ou refuse. À la fin, tout se rebloque seul.")
             .note().fixedSize(horizontal: false, vertical: true)
 
-        section("Combien de temps ?") {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
-                ForEach(PauseLength.allCases) { l in
-                    Choice(title: l.label, selected: length == l) { length = l }
-                }
-            }
-        }
+        section("Combien de temps ?") { Dial(length: $length) }
 
         section("Demander à") {
             if contacts.isEmpty {
@@ -308,5 +302,95 @@ private struct ContactChoice: View {
         .buttonStyle(.plain)
         .disabled(!ready)
         .accessibilityAddTraits(selected && ready ? .isSelected : [])
+    }
+}
+
+/// La roulette : on fait tourner le doigt autour de l'anneau, ou on touche une durée en dessous.
+/// Quatre crans : 15 min, 30 min, 1 h, ce soir.
+private struct Dial: View {
+    @Binding var length: PauseLength
+    private let all = PauseLength.allCases
+    private let side: CGFloat = 220
+    private let width: CGFloat = 18
+
+    private var index: Int { all.firstIndex(of: length) ?? 0 }
+    private var fraction: CGFloat { CGFloat(index + 1) / CGFloat(all.count) }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(.white.opacity(0.14), lineWidth: width)
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(AngularGradient(colors: [Color(hex: 0xFFD25E), Color(hex: 0xFF6FAE), Color(hex: 0xFFD25E)], center: .center),
+                            style: StrokeStyle(lineWidth: width, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                // La poignée, au bout de l'arc.
+                Circle().fill(.white).frame(width: width + 10, height: width + 10)
+                    .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+                    .offset(y: -side / 2)
+                    .rotationEffect(.degrees(Double(fraction) * 360))
+                VStack(spacing: 0) {
+                    NimbusView(mood: .pause, size: 56).accessibilityHidden(true)
+                    Text(big).font(.system(size: 44, weight: .semibold, design: .rounded)).monospacedDigit()
+                        .contentTransition(Motion.reduced ? .identity : .numericText())
+                    Text(unit).font(.subheadline).opacity(0.85)
+                }
+            }
+            .frame(width: side, height: side)
+            .padding(width / 2)
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { turn(to: $0.location) })
+            .motion(Motion.move, value: index)
+            .sensoryFeedback(.selection, trigger: index)
+            .accessibilityElement()
+            .accessibilityLabel("Durée de la pause")
+            .accessibilityValue(length == .day ? "Ce soir, jusqu'à minuit" : length.label)
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: length = all[min(index + 1, all.count - 1)]
+                case .decrement: length = all[max(index - 1, 0)]
+                @unknown default: break
+                }
+            }
+
+            HStack(spacing: 6) {
+                ForEach(all) { l in
+                    Button(l.label) { length = l }
+                        .font(.subheadline.weight(l == length ? .bold : .regular))
+                        .opacity(l == length ? 1 : 0.75)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .accessibilityAddTraits(l == length ? .isSelected : [])
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var big: String {
+        switch length {
+        case .quarter: "15"
+        case .half: "30"
+        case .hour: "1"
+        case .day: "Ce soir"
+        }
+    }
+
+    private var unit: String {
+        switch length {
+        case .quarter, .half: "minutes"
+        case .hour: "heure"
+        case .day: "jusqu'à minuit"
+        }
+    }
+
+    /// L'angle du doigt, compté depuis le haut dans le sens horaire, donne le cran.
+    private func turn(to p: CGPoint) {
+        let c = (side + width) / 2
+        var angle = atan2(p.x - c, c - p.y)
+        if angle < 0 { angle += 2 * .pi }
+        let slot = min(all.count - 1, Int(angle / (2 * .pi) * CGFloat(all.count)))
+        if all[slot] != length { length = all[slot] }
     }
 }

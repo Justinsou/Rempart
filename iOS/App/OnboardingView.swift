@@ -1,36 +1,33 @@
 import SwiftUI
 
-/// Sept écrans, environ deux minutes. Le compte n'est demandé qu'au moment d'inviter le proche.
-/// La règle, une question, la fenêtre d'iOS préparée, quoi fermer, le proche, la promesse, la fête.
+/// Six écrans, environ deux minutes. Le compte n'est demandé qu'au moment d'inviter le proche.
+/// La règle, la fenêtre d'iOS préparée, quoi fermer, le proche, la promesse, la fête.
 struct OnboardingView: View {
     /// Appelé par « Aller à l'accueil », une fois le blocage activé.
     var finished: () -> Void = {}
     @EnvironmentObject var store: AppStore
     @State private var step = 0
-    @State private var habit: String?
     @State private var refused = false
     @State private var signingIn = false
 
-    private static let total = 7
-    private static let habits = ["Réseaux sociaux", "Vidéos", "Jeux", "Nouvelles", "Magasinage", "Autre"]
+    private static let total = 6
 
     var body: some View {
         ZStack {
             Group {
                 switch step {
                 case 0: rule
-                case 1: question
-                case 2: access
-                case 3: blocks
-                case 4: contact
-                case 5: promise
+                case 1: access
+                case 2: blocks
+                case 3: contact
+                case 4: promise
                 default: done
                 }
             }
             .id(step)
             .transition(.asymmetric(insertion: Motion.rise, removal: .opacity))
         }
-        .moodBackground(step == 2 ? .waiting : step >= 5 ? .pause : .calm)
+        .moodBackground(step == 1 ? .waiting : step >= 4 ? .pause : .calm)
         .sheet(isPresented: $signingIn) { AccountSheet(reason: .existing) }
     }
 
@@ -66,37 +63,7 @@ struct OnboardingView: View {
         Label { Text(text) } icon: { Image(systemName: icon).frame(width: 32).foregroundStyle(Color(hex: 0x7CF2C4)) }
     }
 
-    // MARK: 2 · Une question
-
-    private var question: some View {
-        page {
-            HStack(alignment: .top, spacing: 10) {
-                NimbusView(mood: .calm, size: 56)
-                Text("Qu'est-ce qui te prend le plus de temps ?")
-                    .font(.title3.bold())
-                    .padding(14)
-                    .background(.white.opacity(0.14), in: UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 18, bottomTrailingRadius: 18, topTrailingRadius: 18))
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
-                ForEach(Self.habits, id: \.self) { h in Choice(title: h, selected: habit == h) { habit = h } }
-            }
-            if let habit {
-                Text(habit == "Autre" ? "Noté. Tu les choisiras toi-même à la prochaine étape."
-                     : "Noté. Cherche-les dans la liste d'iOS à la prochaine étape : \(habit.lowercased()).")
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .transition(Motion.rise)
-            }
-        } bottom: {
-            Button("Continuer") { go(2) }.buttonStyle(BigButton()).disabled(habit == nil)
-        }
-        .fading(Motion.enter, value: habit)
-    }
-
-    // MARK: 3 · La fenêtre d'iOS, préparée
+    // MARK: 2 · La fenêtre d'iOS, préparée
 
     private var access: some View {
         page {
@@ -115,17 +82,17 @@ struct OnboardingView: View {
             Button(refused ? "Réessayer" : "J'ai compris") {
                 Task {
                     await store.authorize()
-                    if store.authorized { refused = false; go(3) } else { Motion.run { refused = true } }
+                    if store.authorized { refused = false; go(2) } else { Motion.run { refused = true } }
                 }
             }
             .buttonStyle(BigButton())
             #if targetEnvironment(simulator)
-            Button("Continuer sans blocage (simulateur)") { go(3) }.font(.footnote).frame(minHeight: 44)
+            Button("Continuer sans blocage (simulateur)") { go(2) }.font(.footnote).frame(minHeight: 44)
             #endif
         }
     }
 
-    // MARK: 4 · Quoi fermer
+    // MARK: 3 · Quoi fermer
 
     private var blocks: some View {
         NavigationStack {
@@ -139,7 +106,7 @@ struct OnboardingView: View {
             .toolbar { backButton }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
-                    Button("Continuer") { go(4) }.buttonStyle(BigButton()).disabled(store.blockedCount == 0)
+                    Button("Continuer") { go(3) }.buttonStyle(BigButton()).disabled(store.blockedCount == 0)
                     footnote(store.blockedCount == 0 ? "Choisis au moins une app ou un site." : nil)
                 }
                 .bottomBar()
@@ -149,7 +116,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: 5 · Le proche
+    // MARK: 4 · Le proche
 
     private var contact: some View {
         page(alignment: .leading) {
@@ -167,14 +134,14 @@ struct OnboardingView: View {
                 .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .accessibilityElement(children: .combine)
             } else {
-                InviteForm { go(5) }
+                InviteForm { go(4) }
             }
         } bottom: {
-            if !store.data.contacts.isEmpty { Button("Continuer") { go(5) }.buttonStyle(BigButton()) }
+            if !store.data.contacts.isEmpty { Button("Continuer") { go(4) }.buttonStyle(BigButton()) }
         }
     }
 
-    // MARK: 6 · La promesse
+    // MARK: 5 · La promesse
 
     private var promise: some View {
         let name = store.data.contacts.first?.name ?? "ton proche"
@@ -189,13 +156,13 @@ struct OnboardingView: View {
         } bottom: {
             HoldButton(title: "Maintiens pour t'engager") {
                 store.finishOnboarding()
-                go(6)
+                go(5)
             }
             footnote("Ajouter un blocage restera toujours libre.")
         }
     }
 
-    // MARK: 7 · C'est fermé
+    // MARK: 6 · C'est fermé
 
     private var done: some View {
         page(back: false) {
@@ -248,12 +215,12 @@ struct OnboardingView: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     foot
-                    if step < 6 && step != 5 { footnote(nil) }
+                    if step < 4 { footnote(nil) }
                 }
                 .padding(.horizontal, 24).padding(.bottom, 12)
             }
             .toolbar { if back { backButton } }
-            .moodBackground(step == 2 ? .waiting : step >= 5 ? .pause : .calm)
+            .moodBackground(step == 1 ? .waiting : step >= 4 ? .pause : .calm)
         }
     }
 }
@@ -278,7 +245,8 @@ struct HoldButton: View {
             Text(title).font(.headline).foregroundStyle(Color(hex: 0x14103A)).frame(maxWidth: .infinity)
                 .blendMode(.normal)
         }
-        .frame(minHeight: 56)
+        .frame(maxWidth: .infinity)
+        .frame(height: 56)
         .clipShape(Capsule())
         .overlay(Capsule().strokeBorder(.white, lineWidth: 2))
         .contentShape(Capsule())
