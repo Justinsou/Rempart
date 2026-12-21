@@ -3,16 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Immerseal</title>
-<meta name="description" content="Bloque les apps qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'un proche.">
+<title>Immerseal · Un proche garde la clé de tes apps</title>
+<meta name="description" content="Bloque les apps qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'un proche. Gratuite, sur iPhone et Mac.">
+<meta name="theme-color" content="#2B2670">
+<meta property="og:title" content="Immerseal">
+<meta property="og:description" content="Tu choisis. Un proche décide. Ça se referme seul.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/accueil.css">
+<script type="module" src="/site.js"></script>
 </head>
-<body>
-<main>
-  <img class="nuage" src="/nuage.svg" alt="">
-  <h1>Immerseal</h1>
-  <p>Bloque les apps qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'un proche.</p>
-  <p class="petit"><a href="/confidentialite">Politique de confidentialité</a></p>
+<body data-mood="calm">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<header class="barre">
+  <a class="marque" href="/"><img src="/nimbus/calm.svg" alt="" data-humeur-nimbus> Immerseal</a>
+  <nav aria-label="Principal">
+    <a class="secondaire" href="#comment">Comment ça marche</a>
+    <a class="secondaire" href="#proches">Pour les proches</a>
+    <a href="/aide">Aide</a>
+  </nav>
+</header>
+
+<main id="contenu">
+
+  <!-- Accueil : la même promesse que le premier écran de l'app. -->
+  <section class="hero" data-mood="calm">
+    <img class="nimbus hero-nimbus flotte" src="/nimbus/calm.svg" alt="Nimbus, la mascotte d'Immerseal, un petit nuage nacré">
+    <h1>Un proche garde la&nbsp;clé de tes apps.</h1>
+    <ul class="promesses">
+      <li><span class="pastille" style="--c:#5B5BD6"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11.2V5.5a1.5 1.5 0 0 1 3 0V10h.5V8.5a1.5 1.5 0 0 1 3 0V10h.5V9.5a1.5 1.5 0 0 1 3 0v5.2A6.3 6.3 0 0 1 12.7 21h-.6a6 6 0 0 1-4.9-2.6l-2.8-4a1.5 1.5 0 0 1 2.4-1.8z"/></svg></span>Tu choisis.</li>
+      <li><span class="pastille" style="--c:#2F8CF0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M2.5 20c.6-4 3.6-6.5 7.5-6.5s6.9 2.5 7.5 6.5z"/><path d="m15.5 9.5 2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Un proche décide.</li>
+      <li><span class="pastille" style="--c:#2FB36E"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></span>Ça se referme seul.</li>
+    </ul>
+    <p class="chapeau">Immerseal ferme les apps et les sites qui te prennent trop de temps. Pour les rouvrir, il faut l'accord d'une personne de confiance.</p>
+    <div class="appel">
+      <span class="bouton bientot" aria-label="Bientôt sur l'App Store, pour iPhone et Mac">
+        Bientôt sur l'App Store
+      </span>
+      <p class="petit">Gratuite et complète · iPhone et Mac</p>
+    </div>
+  </section>
+
+  <!-- Comment ça marche : chaque étape a la couleur et le visage de Nimbus qu'elle a dans l'app. -->
+  <section id="comment" class="etapes" aria-labelledby="comment-titre">
+    <h2 id="comment-titre" class="titre-section">Comment ça marche</h2>
+
+    <article class="etape" data-mood="blocked">
+      <div class="etape-texte">
+        <span class="numero">1</span>
+        <h3>Tu bloques ce qui te distrait.</h3>
+        <p>Choisis les apps et les sites qui te prennent trop de temps. Ajouter un blocage reste toujours libre. En retirer un demande une pause.</p>
+      </div>
+      <div class="maquette" aria-hidden="true">
+        <img class="nimbus maquette-nimbus" src="/nimbus/blocked.svg" alt="">
+        <div class="verre liste">
+          <p class="liste-titre">Sites</p>
+          <div class="ligne"><span class="logo" style="--c:#FF3B30">Y</span>youtube.com<span class="verrou">Verrouillé</span></div>
+          <div class="ligne"><span class="logo" style="--c:#D6338A">I</span>instagram.com<span class="verrou">Verrouillé</span></div>
+          <div class="ligne"><span class="logo" style="--c:#222">T</span>tiktok.com<span class="verrou">Verrouillé</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="etape" data-mood="waiting">
+      <div class="etape-texte">
+        <span class="numero">2</span>
+        <h3>Tu demandes une pause à un proche.</h3>
+        <p>Combien de temps, et pourquoi. Ton proche reçoit un lien par Messages ou l'app de ton choix. Sans réponse en 30 minutes, la demande expire : tu peux la refaire à quelqu'un d'autre.</p>
+      </div>
+      <div class="maquette" aria-hidden="true">
+        <div class="cadran">
+          <svg viewBox="0 0 200 200">
+            <defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD27A"/><stop offset="1" stop-color="#FF8FB8"/></linearGradient></defs>
+            <circle cx="100" cy="100" r="80" fill="none" stroke="rgb(255 255 255 / 0.14)" stroke-width="16"/>
+            <circle class="arc" cx="100" cy="100" r="80" fill="none" stroke="url(#arc)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="25 100" transform="rotate(-90 100 100)"/>
+            <circle cx="180" cy="100" r="13" fill="#fff"/>
+          </svg>
+          <div class="cadran-centre"><img src="/nimbus/waiting.svg" alt=""><strong>30</strong><span>minutes</span></div>
+        </div>
+        <div class="verre raison">« Soirée film avec des amis, je peux avoir Apple TV ? »</div>
+      </div>
+    </article>
+
+    <article class="etape" data-mood="pause">
+      <div class="etape-texte">
+        <span class="numero">3</span>
+        <h3>Il dit oui, ou il dit non.</h3>
+        <p>S'il accepte, tout se débloque le temps prévu. À la fin de la pause, le blocage revient tout seul. Personne n'a besoin d'y penser.</p>
+      </div>
+      <div class="maquette" aria-hidden="true">
+        <div class="verre telephone">
+          <img class="nimbus" src="/nimbus/waiting.svg" alt="">
+          <p class="telephone-titre">Camille te demande une pause</p>
+          <p><strong>Durée :</strong> 30 minutes</p>
+          <span class="bouton faux">Oui, accorder la pause</span>
+          <span class="bouton second faux">Non, pas cette fois</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Pour les proches : ce qu'on leur demande vraiment. -->
+  <section id="proches" class="proches" data-mood="waiting" aria-labelledby="proches-titre">
+    <img class="nimbus" src="/nimbus/pause.svg" alt="">
+    <h2 id="proches-titre">On t'a envoyé un lien ?</h2>
+    <p class="chapeau">Quelqu'un te fait confiance pour l'aider à décrocher. Tu n'installes rien : tu te connectes avec Google pour prouver que c'est toi, puis tu réponds oui ou non. Tu peux toujours dire non.</p>
+  </section>
+
+  <!-- Ce qu'Immerseal ne fait pas : les mêmes engagements que dans l'app et la politique de confidentialité. -->
+  <section class="engagements" data-mood="calm" aria-labelledby="engagements-titre">
+    <h2 id="engagements-titre" class="titre-section">Fait pour t'aider, pas pour te surveiller</h2>
+    <div class="grille">
+      <div class="verre tuile">
+        <span class="pastille" style="--c:#FF6F9E"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.5s-8-4.6-8-10.4A4.6 4.6 0 0 1 12 7.3a4.6 4.6 0 0 1 8 2.8c0 5.8-8 10.4-8 10.4z"/></svg></span>
+        <div><h3>Gratuite et complète</h3><p>Une contribution ne débloque rien : c'est juste un merci.</p></div>
+      </div>
+      <div class="verre tuile">
+        <span class="pastille" style="--c:#2FB36E"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18.2h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <div><h3>Ta liste reste chez toi</h3><p>Sur iPhone, Apple ne donne à Immerseal que des jetons anonymes : l'app ne sait pas quelles apps tu bloques.</p></div>
+      </div>
+      <div class="verre tuile">
+        <span class="pastille" style="--c:#5B6273"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="m4 20 16-16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+        <div><h3>Aucune pub, aucun suivi</h3><p>Pas de mesure d'audience, pas de revente. Immerseal ne lit pas ton historique.</p></div>
+      </div>
+      <div class="verre tuile">
+        <span class="pastille" style="--c:#2F8CF0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4.5 20.5c.6-4 3.6-6.5 7.5-6.5s6.9 2.5 7.5 6.5z"/></svg></span>
+        <div><h3>Un choix que tu fais toi-même</h3><p>Pour les 13 ans et plus. Ce n'est pas un outil de contrôle parental.</p></div>
+      </div>
+    </div>
+  </section>
+
 </main>
+
+<footer class="pied">
+  <span>© 2026 Immerseal</span>
+  <nav aria-label="Pied de page"><a href="/aide">Aide</a><a href="/confidentialite">Confidentialité</a></nav>
+</footer>
 </body>
 </html>

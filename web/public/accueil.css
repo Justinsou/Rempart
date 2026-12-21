@@ -1,0 +1,97 @@
+/* Page d'accueil. Les étapes changent la couleur du fond en défilant, comme l'app change selon la situation. */
+
+.evitement { position: absolute; left: 12px; top: -60px; z-index: 20; padding: 10px 16px; border-radius: 12px; background: #fff; color: var(--ink); font-weight: 600; }
+.evitement:focus { top: 12px; }
+
+.titre-section { text-align: center; margin-bottom: 8px; }
+
+/* ---------- Accueil ---------- */
+.hero {
+  min-height: calc(100dvh - 60px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 40px var(--marge) 64px;
+}
+.hero-nimbus { width: clamp(150px, 26vw, 210px); height: auto; margin-bottom: 20px; }
+.hero h1 { max-width: 13ch; }
+.promesses { list-style: none; padding: 0; margin: 28px 0 8px; display: grid; gap: 14px; text-align: left; }
+.promesses li { display: flex; align-items: center; gap: 14px; font-size: clamp(1.15rem, 3vw, 1.4rem); font-weight: 700; color: #fff; }
+.chapeau { max-width: 34rem; margin: 18px auto 0; font-size: 1.08rem; }
+.appel { margin-top: 32px; display: grid; gap: 4px; justify-items: center; }
+/* Pas encore de lien : un repère, pas un bouton. */
+.bientot { cursor: default; background: var(--verre); color: #fff; border: 1px solid var(--bord); box-shadow: none; min-height: 52px; }
+.bientot:hover { background: var(--verre); }
+.bientot:active { transform: none; }
+
+/* ---------- Étapes ---------- */
+.etapes { padding: 72px var(--marge) 24px; max-width: 1080px; margin: 0 auto; }
+.etape {
+  display: grid; grid-template-columns: 1fr; gap: 36px; align-items: center;
+  min-height: 70dvh; padding: 48px 0;
+}
+@media (min-width: 860px) {
+  .etape { grid-template-columns: 1fr 1fr; gap: 64px; }
+  .etape:nth-of-type(even) .etape-texte { order: 2; }
+}
+.etape-texte h3 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; margin: 16px 0 6px; }
+.etape-texte p { font-size: 1.08rem; max-width: 30rem; }
+.numero {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: #fff; color: var(--ink); font-weight: 800;
+}
+
+/* Les maquettes reprennent les écrans de l'app. */
+.maquette { position: relative; display: grid; justify-items: center; gap: 18px; }
+.maquette-nimbus { width: 112px; height: 112px; margin-bottom: -40px; position: relative; z-index: 1; }
+
+.liste { width: min(100%, 380px); padding: 52px 20px 10px; }
+.liste-titre { margin: 0 0 6px; font-size: 0.82rem; font-weight: 600; color: var(--faible); }
+.ligne { display: flex; align-items: center; gap: 12px; padding: 14px 0; color: #fff; font-weight: 500; }
+.ligne + .ligne { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.logo { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--c); font-size: 0.85rem; font-weight: 800; color: #fff; }
+.verrou { margin-left: auto; font-size: 0.9rem; color: var(--doux); display: inline-flex; gap: 6px; align-items: center; }
+.verrou::before {
+  content: ""; width: 13px; height: 15px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Crect y='6' width='13' height='9' rx='2.2'/%3E%3Cpath d='M3.2 6.5V4.6a3.3 3.3 0 0 1 6.6 0v1.9' fill='none' stroke='black' stroke-width='1.9'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Crect y='6' width='13' height='9' rx='2.2'/%3E%3Cpath d='M3.2 6.5V4.6a3.3 3.3 0 0 1 6.6 0v1.9' fill='none' stroke='black' stroke-width='1.9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.cadran { position: relative; width: min(78vw, 280px); aspect-ratio: 1; }
+.cadran svg { width: 100%; height: 100%; }
+.cadran .arc { transition: stroke-dasharray 1.2s var(--sortie); }
+.etape.visible .cadran .arc { stroke-dasharray: 50 100; }
+.etape.visible .cadran > svg > circle:last-child { transform: rotate(90deg); }
+.cadran > svg > circle:last-child { transform-origin: 100px 100px; transform: rotate(0deg); transition: transform 1.2s var(--sortie); }
+.cadran-centre { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
+.cadran-centre img { width: 56px; height: 56px; }
+.cadran-centre strong { font-size: 3.4rem; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+.cadran-centre span { color: var(--doux); }
+.raison { width: min(100%, 360px); padding: 16px 20px; color: #fff; font-size: 0.98rem; }
+
+.telephone { width: min(100%, 340px); padding: 28px 22px 22px; text-align: center; display: grid; gap: 10px; }
+.telephone .nimbus { width: 84px; height: 84px; }
+.telephone-titre { font-size: 1.3rem; font-weight: 800; color: #fff; margin: 4px 0 0; }
+.telephone p { margin: 0; }
+.faux { pointer-events: none; min-height: 50px; }
+
+/* ---------- Proches ---------- */
+.proches { text-align: center; padding: 96px var(--marge); max-width: 760px; margin: 0 auto; min-height: 70dvh; display: grid; place-content: center; justify-items: center; }
+.proches .nimbus { width: 130px; height: 130px; margin-bottom: 16px; }
+
+/* ---------- Engagements ---------- */
+.engagements { padding: 72px var(--marge) 96px; max-width: 1000px; margin: 0 auto; }
+.grille { display: grid; gap: 14px; margin-top: 32px; }
+@media (min-width: 720px) { .grille { grid-template-columns: 1fr 1fr; } }
+.grille .tuile { border-top: 1px solid var(--bord); }
+
+/* Apparition douce des blocs en défilant. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .etape-texte, .js .maquette, .js .proches > *, .js .grille > * {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.7s var(--sortie), transform 0.7s var(--sortie);
+  }
+  .js .visible .etape-texte, .js .visible .maquette, .js .proches.visible > *, .js .grille.visible > * { opacity: 1; transform: none; }
+  .js .visible .maquette { transition-delay: 0.12s; }
+  .js .grille.visible > :nth-child(2) { transition-delay: 0.08s; }
+  .js .grille.visible > :nth-child(3) { transition-delay: 0.16s; }
+  .js .grille.visible > :nth-child(4) { transition-delay: 0.24s; }
+}
